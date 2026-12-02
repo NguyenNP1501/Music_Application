@@ -37,6 +37,8 @@ export default function MyContentPage() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [confirm, setConfirm] = useState(null);
+  const [selectedAlbum, setSelectedAlbum] = useState(null);
+  const [addingSongId, setAddingSongId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -46,9 +48,9 @@ export default function MyContentPage() {
     }
 
     Promise.all([
-        loadAllPages("/songs", "songs"),
-        loadAllPages("/albums", "albums"),
-      ])
+      loadAllPages("/songs", "songs"),
+      loadAllPages("/albums", "albums"),
+    ])
       .then(([allSongs, allAlbums]) => {
         if (!active) return;
         setSongs(allSongs.filter((song) => song.Useruser_id === userId));
@@ -122,6 +124,84 @@ export default function MyContentPage() {
   }
 
   const currentItems = tab === "songs" ? filteredSongs : filteredAlbums;
+
+  async function handleAddSongToAlbum(song) {
+    if (!selectedAlbum || addingSongId) return;
+
+    try {
+      setAddingSongId(song.song_id);
+
+      await apiRequest(`/songs/${song.song_id}`, {
+        method: "PATCH",
+        body: {
+          Albumalbum_id: selectedAlbum.album_id,
+        },
+      });
+
+      // Cập nhật danh sách bài hát
+      setSongs((current) =>
+        current.map((item) =>
+          item.song_id === song.song_id
+            ? {
+                ...item,
+                Albumalbum_id: selectedAlbum.album_id,
+                album: selectedAlbum,
+              }
+            : item,
+        ),
+      );
+
+      // Cập nhật danh sách album.
+      // Nếu bài hát chuyển từ album cũ, xóa nó khỏi album cũ.
+      setAlbums((current) =>
+        current.map((album) => {
+          const oldSongs = (album.songs || []).filter(
+            (item) => item.song_id !== song.song_id,
+          );
+
+          if (album.album_id === selectedAlbum.album_id) {
+            return {
+              ...album,
+              songs: [
+                ...oldSongs,
+                {
+                  ...song,
+                  Albumalbum_id: selectedAlbum.album_id,
+                  album: selectedAlbum,
+                },
+              ],
+            };
+          }
+
+          return {
+            ...album,
+            songs: oldSongs,
+          };
+        }),
+      );
+
+      // Cập nhật album đang mở trong modal
+      setSelectedAlbum((current) =>
+        current
+          ? {
+              ...current,
+              songs: [
+                ...(current.songs || []).filter(
+                  (item) => item.song_id !== song.song_id,
+                ),
+                song,
+              ],
+            }
+          : null,
+      );
+
+      showToast("Đã thêm bài hát vào album thành công.");
+    } catch (error) {
+      showToast(error.message || "Không thể thêm bài hát vào album.", "error");
+    } finally {
+      setAddingSongId(null);
+    }
+  }
 
   return (
     <div className="my-content-page">
@@ -226,7 +306,9 @@ export default function MyContentPage() {
                 <div className="my-content-item-main">
                   <div className="my-content-cover">
                     <img
-                      src={getCoverUrl(song.album?.cover_image_url || song.cover_image_url)}
+                      src={getCoverUrl(
+                        song.album?.cover_image_url || song.cover_image_url,
+                      )}
                       alt={song.album?.title || song.title}
                       onError={(e) => {
                         e.target.src = getCoverUrl(null);
@@ -288,6 +370,14 @@ export default function MyContentPage() {
                 </div>
 
                 <div className="my-content-item-actions">
+                  <button
+                    type="button"
+                    className="my-content-manage"
+                    onClick={() => setSelectedAlbum(album)}
+                  >
+                    Quản lý bài hát
+                  </button>
+
                   <button
                     type="button"
                     className="my-content-delete"
@@ -357,6 +447,102 @@ export default function MyContentPage() {
                 disabled={deleting}
               >
                 {deleting ? "Đang xóa..." : "Xác nhận xóa"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {selectedAlbum && (
+        <div
+          className="my-content-modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !addingSongId) {
+              setSelectedAlbum(null);
+            }
+          }}
+        >
+          <section
+            className="my-content-album-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="album-manage-title"
+          >
+            <div className="my-content-album-modal-header">
+              <div>
+                <span className="my-content-album-eyebrow">
+                  ALBUM MANAGEMENT
+                </span>
+
+                <h2 id="album-manage-title">{selectedAlbum.title}</h2>
+
+                <p>{(selectedAlbum.songs || []).length} bài hát trong album</p>
+              </div>
+
+              <button
+                type="button"
+                className="my-content-modal-close"
+                onClick={() => setSelectedAlbum(null)}
+                disabled={!!addingSongId}
+                aria-label="Đóng"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="my-content-album-modal-body">
+              <h3>Thêm bài hát</h3>
+
+              {songs.filter(
+                (song) =>
+                  Number(song.Albumalbum_id) !== Number(selectedAlbum.album_id),
+              ).length > 0 ? (
+                songs
+                  .filter(
+                    (song) =>
+                      Number(song.Albumalbum_id) !==
+                      Number(selectedAlbum.album_id),
+                  )
+                  .map((song) => (
+                    <div className="my-content-album-song" key={song.song_id}>
+                      <div className="my-content-album-song-info">
+                        <strong>{song.title}</strong>
+                        <span>{song.singer || "Chưa rõ ca sĩ"}</span>
+
+                        <small>
+                          {song.album?.title
+                            ? `Đang thuộc album: ${song.album.title}`
+                            : "Chưa thuộc album"}
+                        </small>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="my-content-manage"
+                        onClick={() => handleAddSongToAlbum(song)}
+                        disabled={!!addingSongId}
+                      >
+                        {addingSongId === song.song_id
+                          ? "Đang thêm..."
+                          : "Thêm vào"}
+                      </button>
+                    </div>
+                  ))
+              ) : (
+                <div className="my-content-album-empty">
+                  Tất cả bài hát của bạn đã thuộc album này.
+                </div>
+              )}
+            </div>
+
+            <div className="my-content-album-modal-footer">
+              <button
+                type="button"
+                className="my-content-cancel"
+                onClick={() => setSelectedAlbum(null)}
+                disabled={!!addingSongId}
+              >
+                Đóng
               </button>
             </div>
           </section>

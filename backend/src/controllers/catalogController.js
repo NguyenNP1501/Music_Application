@@ -141,7 +141,6 @@ const uploadSong = async (req, res, next) => {
           message: "Album không tồn tại.",
         });
       }
-
     }
 
     uploadedFile = await uploadToCloudinary(req.file.buffer);
@@ -274,6 +273,11 @@ const updateSong = async (req, res, next) => {
       return res.status(404).json({ message: "Không tìm thấy bài hát." });
     }
 
+    if (Number(old.Useruser_id) !== Number(req.user.user_id)) {
+      return res.status(403).json({
+        message: "Bạn không có quyền chỉnh sửa bài hát này.",
+      });
+    }
 
     const data = {};
     const textFields = ["title", "singer", "composer", "genre", "description"];
@@ -316,7 +320,11 @@ const updateSong = async (req, res, next) => {
         if (!album) {
           return res.status(400).json({ message: "Album không tồn tại." });
         }
-
+        if (Number(album.Useruser_id) !== Number(req.user.user_id)) {
+          return res.status(403).json({
+            message: "Bạn không có quyền thêm bài hát vào album này.",
+          });
+        }
         data.Albumalbum_id = albumId;
       }
     }
@@ -385,7 +393,6 @@ const updateSong = async (req, res, next) => {
         );
       }
     }
-
     next(error);
   }
 };
@@ -401,7 +408,6 @@ const deleteSong = async (req, res, next) => {
     if (!song) {
       return res.status(404).json({ message: "Không tìm thấy bài hát." });
     }
-
 
     // Xóa bản ghi trước để đảm bảo bài hát không còn xuất hiện trong hệ thống nếu việc xóa file Cloudinary gặp lỗi.
     await prisma.song.delete({ where: { song_id: songId } });
