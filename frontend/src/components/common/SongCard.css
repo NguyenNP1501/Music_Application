@@ -1,0 +1,140 @@
+/* ==========================================================================
+   SONG ROW / CARD (Figma Component "Thẻ / Bài hát" Frame 6:46)
+   ========================================================================== */
+
+.song-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.figma-song-row {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  background: var(--music-card, #191b23);
+  border: 1px solid var(--music-line, #30323f);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.figma-song-row:hover {
+  background: var(--music-card-alt, #20222d);
+  border-color: var(--music-primary, #ac91ff);
+  transform: translateY(-1px);
+}
+
+/* Cover (52px x 52px) */
+.song-row-cover {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+  background: var(--music-panel, #14151c);
+}
+
+.song-row-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.song-row-play-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(16, 17, 22, 0.65);
+  display: grid;
+  place-items: center;
+  color: var(--music-primary, #ac91ff);
+  font-size: 16px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.figma-song-row:hover .song-row-play-overlay {
+  opacity: 1;
+}
+
+/* Meta */
+.song-row-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.song-row-title {
+  color: var(--music-text, #f6f5fb);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.song-row-artist {
+  color: var(--music-muted, #a4a6b7);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+/* Extra / Duration & Actions */
+.song-row-extra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.song-row-duration {
+  color: var(--music-muted, #a4a6b7);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.song-row-action-btn {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--music-muted, #a4a6b7);
+  font-size: 18px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.song-row-action-btn:hover {
+  background: var(--music-hover, #2b2540);
+  color: var(--music-primary, #ac91ff);
+}
+
+.song-row-action-btn.saved {
+  color: var(--music-red, #ff9daa);
+}
+
+.song-row-action-btn.danger:hover {
+  color: var(--music-red, #ff9daa);
+}
+
+@media (max-width: 860px) {
+  .song-grid {
+    grid-template-columns: 1fr;
+  }
+}

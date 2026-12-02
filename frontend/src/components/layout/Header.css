@@ -1,0 +1,238 @@
+/* ==========================================================================
+   HEADER (Figma Header Frame 6:105)
+   ========================================================================== */
+
+.top-header {
+  height: 80px;
+  padding: 0 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--music-panel);
+  border-bottom: 1px solid var(--music-line);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Search Bar Pill (Figma Component "Tìm kiếm" Frame 6:34) */
+.header-search-container {
+  width: min(460px, 45vw);
+  position: relative;
+  flex-shrink: 0;
+}
+
+.header-search-bar {
+  width: 100%;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  border: 1px solid var(--music-line);
+  border-radius: 24px;
+  background: var(--music-card);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.header-search-bar:focus-within {
+  border-color: var(--music-primary);
+  box-shadow: 0 0 0 3px rgba(172, 145, 255, 0.15);
+}
+
+.header-search-bar .search-icon {
+  font-size: 22px;
+  color: var(--music-muted);
+  line-height: 1;
+}
+
+.header-search-bar input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--music-text);
+  font-size: 14px;
+}
+
+.header-search-bar input::placeholder {
+  color: var(--music-muted);
+}
+
+.header-search-suggestions {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  z-index: 100;
+  max-height: min(420px, calc(100vh - 130px));
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--music-line);
+  border-radius: 16px;
+  background: var(--music-panel);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+}
+
+.search-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--music-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-suggestion:hover,
+.search-suggestion.active {
+  background: var(--music-hover);
+}
+
+.search-suggestion > img,
+.search-suggestion-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 9px;
+  background: var(--music-card);
+  color: var(--music-primary);
+  object-fit: cover;
+  font-size: 19px;
+}
+
+.search-suggestion-icon.artist {
+  border-radius: 50%;
+}
+
+.search-suggestion-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.search-suggestion-copy strong,
+.search-suggestion-copy small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.search-suggestion-copy strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.search-suggestion-copy small,
+.search-suggestion-type,
+.search-suggestion-message {
+  color: var(--music-muted);
+  font-size: 11px;
+}
+
+.search-suggestion-type {
+  flex-shrink: 0;
+}
+
+.search-suggestion-message {
+  padding: 18px 12px;
+  text-align: center;
+}
+
+/* Header Actions */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.header-create-btn {
+  height: 44px;
+  border-radius: 22px;
+  padding: 0 20px;
+}
+
+.header-action-btn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--music-line);
+  border-radius: 50%;
+  background: var(--music-card);
+  color: var(--music-muted);
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.header-action-btn:hover {
+  background: var(--music-hover);
+  color: var(--music-primary);
+  border-color: var(--music-primary);
+}
+
+/* User Avatar (Figma Frame 6:37) */
+.header-user-avatar {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--music-line);
+  border-radius: 50%;
+  background: var(--music-primary);
+  color: var(--music-primary-text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.header-user-avatar:hover {
+  transform: scale(1.05);
+  border-color: var(--music-primary);
+}
+
+.header-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 760px) {
+  .top-header {
+    height: 68px;
+    padding: 0 16px;
+  }
+
+  .header-search-container {
+    width: min(280px, 50vw);
+  }
+
+  .header-search-bar {
+    height: 40px;
+    padding: 0 14px;
+  }
+
+  .header-create-btn {
+    display: none;
+  }
+
+  .header-action-btn,
+  .header-user-avatar {
+    width: 38px;
+    height: 38px;
+  }
+}

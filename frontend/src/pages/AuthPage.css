@@ -1,0 +1,334 @@
+/* ==========================================================================
+   AUTH PAGE (Figma 02 · Đăng nhập Frame 6:157 & 03 · Đăng ký Frame 6:209)
+   ========================================================================== */
+
+.figma-auth-wrapper {
+  min-height: 100vh;
+  background: var(--music-bg, #101116);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.figma-auth-card {
+  width: 100%;
+  max-width: 1392px;
+  min-height: 952px;
+  display: grid;
+  grid-template-columns: minmax(440px, 620px) 1fr;
+  gap: 40px;
+  background: var(--music-bg, #101116);
+  border-radius: 20px;
+}
+
+/* ==========================================================================
+   LEFT COLUMN: Không gian âm nhạc (Figma Frame 6:1122)
+   ========================================================================== */
+
+.auth-left-banner {
+  background: #211b33;
+  border-radius: 20px;
+  padding: 40px 48px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+.banner-top-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #f6f5fb;
+  margin-bottom: 36px;
+  user-select: none;
+}
+
+.banner-logo-icon {
+  color: #ac91ff;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.banner-artwork {
+  width: 100%;
+  max-width: 524px;
+  aspect-ratio: 1;
+  margin: 0 0 24px 0;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+  background: #191b23;
+}
+
+.banner-artwork img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.banner-bottom-text {
+  margin-top: 0;
+}
+
+.banner-bottom-text h2 {
+  font-size: clamp(32px, 3.2vw, 44px);
+  font-weight: 800;
+  color: #f6f5fb;
+  line-height: 1.25;
+  margin: 0 0 12px;
+  letter-spacing: -0.5px;
+}
+
+.banner-bottom-text p {
+  font-size: 14px;
+  color: #d0c8e7;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   RIGHT COLUMN: Biểu mẫu tài khoản (Figma Frame 6:1130)
+   ========================================================================== */
+
+.auth-right-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+.auth-form-box {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-header-meta {
+  margin-bottom: 28px;
+}
+
+.auth-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  color: var(--music-primary, #ac91ff);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.auth-header-meta h1 {
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 800;
+  color: var(--music-text, #f6f5fb);
+  margin: 0 0 8px;
+  line-height: 1.2;
+}
+
+.auth-subtitle {
+  font-size: 14px;
+  color: var(--music-muted, #a4a6b7);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Input Fields */
+.auth-input-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-field-group label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--music-text, #f6f5fb);
+}
+
+.auth-field-group input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--music-line, #30323f);
+  border-radius: 10px;
+  background: var(--music-card, #191b23);
+  color: var(--music-text, #f6f5fb);
+  font-size: 14px;
+  outline: 0;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-field-group input:focus {
+  border-color: var(--music-primary, #ac91ff);
+  box-shadow: 0 0 0 3px rgba(172, 145, 255, 0.15);
+}
+
+.auth-field-group input::placeholder {
+  color: var(--music-muted, #a4a6b7);
+}
+
+/* Password Toggle Field */
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrapper input {
+  padding-right: 80px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 8px;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 17px;
+  border: 1px solid var(--music-line, #30323f);
+  background: var(--music-card-alt, #20222d);
+  color: var(--music-text, #f6f5fb);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.password-toggle-btn:hover {
+  border-color: var(--music-primary, #ac91ff);
+  color: var(--music-primary, #ac91ff);
+}
+
+/* Remember me & forgot password */
+.auth-remember-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: -4px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--music-muted, #a4a6b7);
+  cursor: pointer;
+}
+
+.checkbox-label input {
+  accent-color: var(--music-primary, #ac91ff);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.forgot-link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--music-primary, #ac91ff);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  font-weight: 500;
+}
+
+.forgot-link-btn:hover {
+  text-decoration: underline;
+}
+
+/* Submit Button */
+.auth-submit-btn {
+  width: 100%;
+  height: 48px;
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+
+/* Mode Switch & Subtext */
+.auth-switch-box {
+  margin-top: 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-switch-box p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--music-muted, #a4a6b7);
+}
+
+.link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--music-primary, #ac91ff);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.auth-note-text {
+  font-size: 12px;
+  color: var(--music-muted, #a4a6b7);
+}
+
+.auth-copyright {
+  margin-top: 48px;
+  font-size: 12px;
+  color: var(--music-muted, #a4a6b7);
+  text-align: center;
+}
+
+/* ==========================================================================
+   RESPONSIVE (Mobile 390 · Tablet 834)
+   ========================================================================== */
+
+@media (max-width: 960px) {
+  .figma-auth-card {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .auth-left-banner {
+    min-height: 400px;
+  }
+
+  .banner-artwork {
+    max-width: 260px;
+  }
+}
+
+@media (max-width: 540px) {
+  .figma-auth-wrapper {
+    padding: 12px;
+  }
+
+  .auth-left-banner {
+    padding: 24px 20px;
+  }
+
+  .auth-right-content {
+    padding: 24px 8px;
+  }
+}

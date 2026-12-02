@@ -1,0 +1,111 @@
+.artist-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.artist-card {
+  min-width: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  border: 1px solid var(--music-border);
+  border-radius: 14px;
+  background: var(--music-surface);
+  transition: 0.2s ease;
+}
+
+.artist-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--music-primary);
+}
+
+.artist-card strong {
+  color: var(--music-text);
+  font-size: 13px;
+}
+
+.artist-card span {
+  color: var(--music-muted);
+  font-size: 11px;
+}
+
+.artist-avatar {
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 220px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #eee8ff, #dcd0ff);
+  color: #7654d8;
+  font-size: 54px;
+  font-weight: 700;
+}
+
+@media (max-width: 1050px) {
+  .artist-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .artist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .artist-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.artist-card[role="button"] {
+  cursor: pointer;
+}
+
+.artist-card[role="button"]:focus-visible {
+  outline: 2px solid var(--music-primary);
+  outline-offset: 3px;
+}
+
+.artist-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  margin-bottom: 35px;
+  padding: 22px;
+  border: 1px solid var(--music-border);
+  border-radius: 15px;
+  background: var(--music-surface);
+}
+
+.artist-detail-avatar {
+  width: 150px;
+  height: 150px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--music-soft);
+  color: var(--music-primary);
+  font-size: 65px;
+  font-weight: 800;
+}
+
+@media (max-width: 600px) {
+  .artist-detail-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .artist-detail-avatar {
+    width: 110px;
+    height: 110px;
+    font-size: 48px;
+  }
+}

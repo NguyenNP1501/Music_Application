@@ -1,0 +1,172 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// 1. USER
+model User {
+  user_id     Int      @id @default(autoincrement())
+  full_name   String   @db.VarChar(255)
+  email       String   @unique @db.VarChar(255)
+  password    String   @db.VarChar(255)
+  dateOfBirth DateTime @db.Date
+  avatar_url  String   @db.VarChar(255)
+  created_at  DateTime @default(now()) @db.Timestamp(0)
+  nickname    String?  @db.VarChar(255)
+
+  playlists        Playlist[]
+  songs            Song[]
+  albums           Album[]
+  createdRooms     Room[]         @relation("RoomCreator")
+  joinedRooms      User_Room[]
+  sentMessages     Message[]      @relation("MessageSender")
+  receivedMessages Message[]      @relation("MessageReceiver")
+  notifications    Notification[]
+  followers        Follow[]       @relation("FollowFollower")
+  followings       Follow[]       @relation("FollowFollowing")
+}
+
+// 2. PLAYLIST
+model Playlist {
+  playlist_id     Int       @id @default(autoincrement())
+  title           String?   @db.VarChar(255)
+  description     String?   @db.VarChar(255)
+  cover_image_url String?   @db.VarChar(255)
+  visibility      String    @db.VarChar(255)
+  created_at      DateTime  @default(now()) @db.Timestamp(0)
+  updated_at      DateTime? @default(now()) @db.Timestamp(0)
+
+  Useruser_id Int
+
+  user  User            @relation(fields: [Useruser_id], references: [user_id])
+  songs Playlist_Song[]
+}
+
+// 3. SONG
+model Song {
+  song_id     Int       @id @default(autoincrement())
+  title       String    @db.VarChar(255)
+  release     DateTime  @db.Date
+  audio_url   String    @db.VarChar(1000)
+  audio_public_id String? @db.VarChar(255)
+  description String?   @db.VarChar(255)
+  genre       String    @db.VarChar(255)
+  composer    String    @db.VarChar(255)
+  singer      String    @db.VarChar(255)
+
+  Albumalbum_id Int?
+  Roomroom_id   Int?
+  Useruser_id   Int
+
+  album         Album?          @relation(fields: [Albumalbum_id], references: [album_id], onDelete: SetNull, onUpdate: Cascade)
+  room          Room?           
+  user          User            @relation(fields: [Useruser_id], references: [user_id], onDelete: Cascade, onUpdate: Cascade)
+  playlists     Playlist_Song[]
+  notifications Notification[]
+}
+
+// 4. ALBUM
+model Album {
+  album_id        Int      @id @default(autoincrement())
+  title           String   @db.VarChar(255)
+  release         DateTime @db.Timestamp(0)
+  cover_image_url String?  @db.VarChar(255)
+  description     String?  @db.VarChar(255)
+
+  Useruser_id Int
+
+  user          User           @relation(fields: [Useruser_id], references: [user_id], onDelete: Cascade, onUpdate: Cascade)
+  songs         Song[]
+  notifications Notification[]
+}
+
+// 5. MESSAGE
+model Message {
+  message_id  Int      @id @default(autoincrement())
+  content     String   @db.VarChar(255)
+  created_at  DateTime @db.Timestamp(0)
+  sender_id   Int
+  receiver_id Int?
+  Roomroom_id Int
+
+  sender   User  @relation("MessageSender", fields: [sender_id], references: [user_id])
+  receiver User? @relation("MessageReceiver", fields: [receiver_id], references: [user_id])
+  room     Room  @relation(fields: [Roomroom_id], references: [room_id])
+}
+
+// 6. PLAYLIST_SONG
+model Playlist_Song {
+  Playlistplaylist_id Int
+  Songsong_id         Int
+  added_at            DateTime @db.Timestamp(0)
+
+  playlist Playlist @relation(fields: [Playlistplaylist_id], references: [playlist_id])
+  song     Song     @relation(fields: [Songsong_id], references: [song_id])
+
+  @@id([Playlistplaylist_id, Songsong_id])
+}
+
+// 7. ROOM
+model Room {
+  room_id    Int      @id @default(autoincrement())
+  room_name  String   @db.VarChar(100)
+  room_code String? @db.VarChar(100)
+  created_at DateTime @default(now()) @db.Timestamp(0)
+  is_playing Boolean @default(false)
+  position_seconds Float @default(0)
+  playback_started_at DateTime? @db.Timestamp(3)
+  playback_version    Int       @default(0)
+
+  created_by Int
+  songId     Int      @unique
+
+  user     User   @relation("RoomCreator", fields: [created_by], references: [user_id], onDelete: Cascade)
+  song     Song   @relation(fields: [songId], references: [song_id], onDelete: Cascade)
+  users    User_Room[]
+  messages Message[]
+}
+
+// 8. USER_ROOM
+model User_Room {
+  Useruser_id Int
+  Roomroom_id Int
+  jointed_at  DateTime @db.Timestamp(0)
+  role        String?  @db.VarChar(255)
+
+  user User @relation(fields: [Useruser_id], references: [user_id])
+  room Room @relation(fields: [Roomroom_id], references: [room_id])
+
+  @@id([Useruser_id, Roomroom_id])
+}
+
+// 9. NOTIFICATION
+model Notification {
+  notification_id Int      @id @default(autoincrement())
+  content         String   @db.VarChar(255)
+  created_at      DateTime @db.Timestamp(0)
+  is_read         Boolean
+
+  Useruser_id   Int
+  Albumalbum_id Int?
+  Songsong_id   Int?
+
+  user  User   @relation(fields: [Useruser_id], references: [user_id])
+  album Album? @relation(fields: [Albumalbum_id], references: [album_id])
+  song  Song?  @relation(fields: [Songsong_id], references: [song_id])
+}
+
+// 10. FOLLOW
+model Follow {
+  follower_id  Int
+  following_id Int
+  created_at   DateTime @db.Timestamp(0)
+
+  follower  User @relation("FollowFollower", fields: [follower_id], references: [user_id])
+  following User @relation("FollowFollowing", fields: [following_id], references: [user_id])
+
+  @@id([follower_id, following_id])
+}

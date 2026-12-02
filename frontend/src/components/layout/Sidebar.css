@@ -1,0 +1,179 @@
+/* ==========================================================================
+   SIDEBAR (Figma Component "Sidebar / Desktop" Frame 6:60)
+   ========================================================================== */
+
+.sidebar {
+  width: 220px;
+  height: 100%;
+  max-height: 100vh;
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 12px 20px;
+  background: var(--music-panel);
+  border-right: 1px solid var(--music-line);
+  color: var(--music-text);
+  z-index: 50;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--music-line) transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease, width 0.2s ease;
+}
+
+.has-player .sidebar {
+  padding-bottom: 110px;
+}
+
+/* Brand */
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px 32px;
+  user-select: none;
+}
+
+.brand-icon {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--music-primary);
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.brand-text-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-title {
+  color: var(--music-text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.2px;
+}
+
+.brand-subtitle {
+  color: var(--music-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  margin-top: 2px;
+}
+
+/* Section label */
+.sidebar-label {
+  margin: 18px 12px 8px;
+  color: var(--music-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+/* Navigation items */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-item {
+  width: 100%;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--music-muted);
+  text-align: left;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.nav-item:hover {
+  background: var(--music-hover);
+  color: var(--music-text);
+}
+
+.nav-item.active {
+  background: var(--music-hover);
+  color: var(--music-primary);
+  font-weight: 600;
+}
+
+.nav-icon {
+  width: 20px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.nav-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bottom note */
+.sidebar-bottom {
+  margin-top: auto;
+  padding: 16px 8px 0;
+}
+
+.sidebar-note {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--music-card-alt);
+  color: var(--music-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .sidebar {
+    width: 200px;
+  }
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    width: 64px;
+    padding: 18px 6px;
+  }
+
+  .sidebar-brand {
+    justify-content: center;
+    padding: 0 0 24px;
+  }
+
+  .brand-text-group,
+  .sidebar-label,
+  .nav-text,
+  .sidebar-note {
+    display: none;
+  }
+
+  .nav-item {
+    justify-content: center;
+    padding: 0;
+    height: 44px;
+  }
+
+  .nav-icon {
+    font-size: 20px;
+  }
+}
