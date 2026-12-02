@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "../../services/context/AuthContext";
-import { usePlayer } from "../../context/PlayerContext";
+import { useAuth } from "../../services/context/useAuth";
+import { usePlayer } from "../../context/usePlayer";
 import { apiRequest } from "../../services/api";
 
 export default function Header({
@@ -23,13 +23,7 @@ export default function Header({
 
   useEffect(() => {
     const query = keyword.trim();
-    if (!query) {
-      setSuggestions([]);
-      setSongQueue([]);
-      setSuggestionsLoading(false);
-      setActiveSuggestion(-1);
-      return undefined;
-    }
+    if (!query) return undefined;
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
@@ -112,6 +106,10 @@ export default function Header({
   function chooseSuggestion(suggestion) {
     setSuggestionsOpen(false);
     setKeyword("");
+    setSuggestions([]);
+    setSongQueue([]);
+    setSuggestionsLoading(false);
+    setActiveSuggestion(-1);
     if (suggestion.type === "song") {
       playSong(suggestion.item, songQueue);
     } else if (suggestion.type === "album") {
@@ -154,8 +152,13 @@ export default function Header({
           <input
             value={keyword}
             onChange={(e) => {
-              setKeyword(e.target.value);
+              const value = e.target.value;
+              setKeyword(value);
               setSuggestionsOpen(true);
+              setSuggestions([]);
+              setSongQueue([]);
+              setSuggestionsLoading(Boolean(value.trim()));
+              setActiveSuggestion(-1);
             }}
             onFocus={() => keyword.trim() && setSuggestionsOpen(true)}
             onKeyDown={handleSearchKeyDown}

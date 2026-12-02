@@ -6,19 +6,15 @@ export default function NotificationPanel({ onClose }) {
   const [notifications, setNotifications] = useState([]);
   const [error, setError] = useState("");
 
-  async function loadNotifications() {
-    try {
-      setError("");
-
-      const data = await apiRequest("/notifications");
-      setNotifications(data.notifications || []);
-    } catch (err) {
-      setError(err.message || "Không thể tải thông báo.");
-    }
-  }
-
   useEffect(() => {
-    loadNotifications();
+    apiRequest("/notifications")
+      .then((data) => {
+        setNotifications(data.notifications || []);
+        setError("");
+      })
+      .catch((err) => {
+        setError(err.message || "Không thể tải thông báo.");
+      });
   }, []);
 
   async function markAsRead(item) {

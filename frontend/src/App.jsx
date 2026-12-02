@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "./services/context/AuthContext";
+import { useAuth } from "./services/context/useAuth";
 import AppLayout from "./components/layout/AppLayout";
 import AuthPage from "./pages/AuthPage";
 import HomePage from "./pages/HomePage";

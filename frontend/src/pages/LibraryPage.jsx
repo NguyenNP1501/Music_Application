@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
-import { useAuth } from "../services/context/AuthContext";
+import { useAuth } from "../services/context/useAuth";
 import SongsPage from "./SongsPage";
 import ArtistsPage from "./ArtistsPage";
 import AlbumsPage from "./AlbumsPage";
@@ -18,20 +18,39 @@ const TABS = [
   { id: "albums", label: "Album" },
 ];
 
+function readLocalSongs(type, userId) {
+  try {
+    const songs = JSON.parse(
+      localStorage.getItem(`music-space-${type}-${userId}`) || "[]",
+    );
+    return Array.isArray(songs) ? songs : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function LibraryPage({
   onNavigate,
   onSelectAlbum,
   onSelectArtist,
 }) {
   const { user } = useAuth();
+  const userId = user?.user_id;
   const [activeTab, setActiveTab] = useState("playlists");
   const [playlists, setPlaylists] = useState([]);
-  const [savedSongs, setSavedSongs] = useState([]);
-  const [recentSongs, setRecentSongs] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [savedSongs, setSavedSongs] = useState(() =>
+    readLocalSongs("saved", userId),
+  );
+  const [recentSongs, setRecentSongs] = useState(() =>
+    readLocalSongs("recent", userId),
+  );
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const storageKey = (type) => `music-space-${type}-${user?.user_id}`;
+  const storageKey = useCallback(
+    (type) => `music-space-${type}-${userId}`,
+    [userId],
+  );
 
   const loadLocalSongs = useCallback(() => {
     try {
@@ -49,32 +68,33 @@ export default function LibraryPage({
       setSavedSongs([]);
       setRecentSongs([]);
     }
-  }, [user?.user_id]);
-
-  const loadPlaylists = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const data = await apiRequest("/playlists");
-      const allPlaylists = data.playlists || [];
-
-      setPlaylists(
-        allPlaylists.filter(
-          (playlist) => playlist.Useruser_id === user?.user_id,
-        ),
-      );
-    } catch (err) {
-      setError(err.message || "Không thể tải playlist.");
-    } finally {
-      setLoading(false);
-    }
-  }, [user?.user_id]);
+  }, [storageKey]);
 
   useEffect(() => {
-    loadLocalSongs();
-    loadPlaylists();
-  }, [loadLocalSongs, loadPlaylists]);
+    let active = true;
+
+    apiRequest("/playlists")
+      .then((data) => {
+        if (!active) return;
+        const allPlaylists = data.playlists || [];
+        setError("");
+        setPlaylists(
+          allPlaylists.filter(
+            (playlist) => playlist.Useruser_id === userId,
+          ),
+        );
+      })
+      .catch((err) => {
+        if (active) setError(err.message || "Không thể tải playlist.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   useEffect(() => {
     const handleSavedChange = () => loadLocalSongs();
@@ -100,7 +120,7 @@ export default function LibraryPage({
     return () => {
       window.removeEventListener("music-recent-change", handleRecentChange);
     };
-  }, [user?.user_id]);
+  }, [storageKey]);
 
   const removeSavedSong = (songId) => {
     const next = savedSongs.filter((song) => song.song_id !== songId);

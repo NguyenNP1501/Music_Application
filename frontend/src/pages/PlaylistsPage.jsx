@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
-import { useAuth } from "../services/context/AuthContext";
-import { usePlayer } from "../context/PlayerContext";
+import { useAuth } from "../services/context/useAuth";
+import { usePlayer } from "../context/usePlayer";
 import PageTitle from "../components/common/PageTitles";
 import EmptyState from "../components/common/EmptyState";
 import "./PlaylistsPage.css";
@@ -22,13 +22,9 @@ export default function PlaylistsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
-  async function loadData(showLoading = true) {
+  async function loadData() {
     try {
-      if (showLoading) setLoading(true);
-      setError("");
-
       const [playlistData, songData] = await Promise.all([
         apiRequest("/playlists"),
         apiRequest("/songs"),
@@ -41,15 +37,40 @@ export default function PlaylistsPage() {
       );
 
       setSongs(Array.isArray(songData) ? songData : songData?.songs || []);
+      setError("");
     } catch (err) {
       setError(err.message || "Không thể tải dữ liệu playlist.");
     } finally {
-      if (showLoading) setLoading(false);
+      setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadData();
+    let active = true;
+
+    Promise.all([apiRequest("/playlists"), apiRequest("/songs")])
+      .then(([playlistData, songData]) => {
+        if (!active) return;
+        setPlaylists(
+          Array.isArray(playlistData)
+            ? playlistData
+            : playlistData?.playlists || [],
+        );
+        setSongs(Array.isArray(songData) ? songData : songData?.songs || []);
+        setError("");
+      })
+      .catch((err) => {
+        if (active) {
+          setError(err.message || "Không thể tải dữ liệu playlist.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function createPlaylist(e) {
@@ -77,7 +98,7 @@ export default function PlaylistsPage() {
       setVisibility("private");
 
       showToast("Đã tạo playlist thành công.");
-      await loadData(false);
+      await loadData();
     } catch (err) {
       showToast(err.message || "Không thể tạo playlist.", "error");
     } finally {
@@ -129,7 +150,7 @@ export default function PlaylistsPage() {
 
       setEditingPlaylist(null);
       showToast("Đã cập nhật playlist thành công.");
-      await loadData(false);
+      await loadData();
     } catch (err) {
       showToast(err.message || "Không thể cập nhật playlist.", "error");
     } finally {
@@ -160,7 +181,7 @@ export default function PlaylistsPage() {
       setSongSearches((old) => ({ ...old, [playlistId]: "" }));
 
       showToast("Đã thêm bài hát vào playlist.");
-      await loadData(false);
+      await loadData();
     } catch (err) {
       showToast(err.message || "Không thể thêm bài hát.", "error");
     }
@@ -177,7 +198,7 @@ export default function PlaylistsPage() {
       });
 
       showToast("Đã xóa bài hát khỏi playlist.");
-      await loadData(false);
+      await loadData();
     } catch (err) {
       showToast(err.message || "Không thể xóa bài hát.", "error");
     }
@@ -197,7 +218,7 @@ export default function PlaylistsPage() {
       }
 
       showToast("Đã xóa playlist thành công.");
-      await loadData(false);
+      await loadData();
     } catch (err) {
       showToast(err.message || "Không thể xóa playlist.", "error");
     }

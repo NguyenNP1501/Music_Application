@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAuth } from "../services/context/AuthContext";
+import { useAuth } from "../services/context/useAuth";
 import { apiRequest } from "../services/api";
 import { DEFAULT_COVER } from "../utils/assets";
 import "./AuthPage.css";

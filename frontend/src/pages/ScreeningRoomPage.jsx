@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { apiRequest, getToken, SOCKET_URL } from "../services/api";
-import { useAuth } from "../services/context/AuthContext";
+import { useAuth } from "../services/context/useAuth";
 import EmptyState from "../components/common/EmptyState";
 import { showToast } from "../utils/toast";
 import RoomMusicPlayer from "../components/screening/RoomMusicPlayer";

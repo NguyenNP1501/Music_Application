@@ -1,5 +1,3 @@
-import React from 'react';
-
 export const BufferingSpinner = ({ size = 20, color = '#3b82f6' }) => {
   return (
     <div

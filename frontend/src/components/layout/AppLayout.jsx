@@ -3,7 +3,7 @@ import Sidebar from "./Sidebar";
 import Header from "./Header";
 import NotificationPanel from "./NotificationPanel";
 import { PlayerBar } from "../player/PlayerBar";
-import { usePlayer } from "../../context/PlayerContext";
+import { usePlayer } from "../../context/usePlayer";
 
 export default function AppLayout({
   page,

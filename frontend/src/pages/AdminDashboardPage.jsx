@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 import PageTitles from "../components/common/PageTitles";
 import Pagination from "../components/common/Pagination";
@@ -52,9 +52,8 @@ export default function AdminDashboardPage({ mode = "create" }) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
-  async function loadSongs(q = keyword, page = songPage) {
+  const loadSongs = useCallback(async (q, page) => {
     const data = await apiRequest(
       `/songs?page=${page}&limit=12&q=${encodeURIComponent(q)}`,
     );
@@ -62,9 +61,9 @@ export default function AdminDashboardPage({ mode = "create" }) {
     setSongPage(page);
     setSongTotal(data.pagination?.total || 0);
     setSongTotalPages(data.pagination?.totalPages || 1);
-  }
+  }, []);
 
-  async function loadAlbums(q = keyword, page = albumPage) {
+  const loadAlbums = useCallback(async (q, page) => {
     const data = await apiRequest(
       `/albums?page=${page}&limit=12&q=${encodeURIComponent(q)}`,
     );
@@ -72,7 +71,7 @@ export default function AdminDashboardPage({ mode = "create" }) {
     setAlbumPage(page);
     setAlbumTotal(data.pagination?.total || 0);
     setAlbumTotalPages(data.pagination?.totalPages || 1);
-  }
+  }, []);
 
   async function loadAllAlbums() {
     setAlbumsLoading(true);
@@ -158,7 +157,7 @@ export default function AdminDashboardPage({ mode = "create" }) {
     }
 
     loadDashboard();
-  }, []);
+  }, [loadSongs, loadAlbums]);
 
   async function changeTab(nextTab) {
     setTab(nextTab);
@@ -245,7 +244,8 @@ export default function AdminDashboardPage({ mode = "create" }) {
     setSaving(true);
 
     try {
-      const { audio_url, ...songData } = songForm;
+      const songData = { ...songForm };
+      delete songData.audio_url;
 
       let body = {
         ...songData,

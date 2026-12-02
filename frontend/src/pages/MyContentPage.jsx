@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../services/api";
-import { useAuth } from "../services/context/AuthContext";
+import { useAuth } from "../services/context/useAuth";
 import PageTitles from "../components/common/PageTitles";
 import EmptyState from "../components/common/EmptyState";
 import { showToast } from "../utils/toast";
@@ -28,6 +28,7 @@ function formatDate(value) {
 
 export default function MyContentPage() {
   const { user } = useAuth();
+  const userId = user?.user_id;
 
   const [tab, setTab] = useState("songs");
   const [songs, setSongs] = useState([]);
@@ -37,32 +38,35 @@ export default function MyContentPage() {
   const [deleting, setDeleting] = useState(false);
   const [confirm, setConfirm] = useState(null);
 
-  const loadContent = useCallback(async () => {
-    if (!user?.user_id) return;
+  useEffect(() => {
+    let active = true;
 
-    try {
-      setLoading(true);
+    if (!userId) {
+      return undefined;
+    }
 
-      const [allSongs, allAlbums] = await Promise.all([
+    Promise.all([
         loadAllPages("/songs", "songs"),
         loadAllPages("/albums", "albums"),
-      ]);
+      ])
+      .then(([allSongs, allAlbums]) => {
+        if (!active) return;
+        setSongs(allSongs.filter((song) => song.Useruser_id === userId));
+        setAlbums(allAlbums.filter((album) => album.Useruser_id === userId));
+      })
+      .catch((error) => {
+        if (active) {
+          showToast(error.message || "Không thể tải nội dung.", "error");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-      setSongs(allSongs.filter((song) => song.Useruser_id === user.user_id));
-
-      setAlbums(
-        allAlbums.filter((album) => album.Useruser_id === user.user_id),
-      );
-    } catch (error) {
-      showToast(error.message || "Không thể tải nội dung.", "error");
-    } finally {
-      setLoading(false);
-    }
-  }, [user?.user_id]);
-
-  useEffect(() => {
-    loadContent();
-  }, [loadContent]);
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   const filteredSongs = useMemo(() => {
     const q = keyword.trim().toLowerCase();

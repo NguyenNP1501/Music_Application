@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 import PageTitle from "../components/common/PageTitles";
 import SongCard from "../components/common/SongCard";
@@ -13,13 +13,12 @@ export default function SongsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function loadSongs(q = keyword, p = 1) {
+  const loadSongs = useCallback(async (q, p) => {
     try {
-      setLoading(true);
-      setError("");
       const data = await apiRequest(
         `/songs?page=${p}&limit=12&q=${encodeURIComponent(q)}`,
       );
+      setError("");
       setSongs(Array.isArray(data) ? data : (data?.songs || []));
       setTotalPages(data.pagination?.totalPages || 1);
       setPage(p);
@@ -28,23 +27,43 @@ export default function SongsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    loadSongs("", 1);
+    let active = true;
+
+    apiRequest("/songs?page=1&limit=12&q=")
+      .then((data) => {
+        if (!active) return;
+        setError("");
+        setSongs(Array.isArray(data) ? data : (data?.songs || []));
+        setTotalPages(data.pagination?.totalPages || 1);
+        setPage(1);
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     const handleSearch = (event) => {
       const q = event.detail || "";
       setKeyword(q);
+      setLoading(true);
       loadSongs(q, 1);
     };
 
     window.addEventListener("music-search", handleSearch);
-    return () => window.removeEventListener("music-search", handleSearch);
-  }, []);
+    return () => {
+      active = false;
+      window.removeEventListener("music-search", handleSearch);
+    };
+  }, [loadSongs]);
 
   function search(e) {
     e.preventDefault();
+    setLoading(true);
     loadSongs(keyword, 1);
   }
 
@@ -82,7 +101,10 @@ export default function SongsPage() {
         <Pagination
           page={page}
           totalPages={totalPages}
-          onChange={(nextPage) => loadSongs(keyword, nextPage)}
+          onChange={(nextPage) => {
+            setLoading(true);
+            loadSongs(keyword, nextPage);
+          }}
         />
       )}
     </>

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { usePlayer } from "../../context/PlayerContext";
+import { useState } from "react";
+import { usePlayer } from "../../context/usePlayer";
 
 const formatTime = (seconds) => {
   if (isNaN(seconds) || seconds < 0) return "00:00";
@@ -12,12 +12,6 @@ export const SeekBar = () => {
   const { currentTime, duration, bufferedEnd, seek } = usePlayer();
   const [isDragging, setIsDragging] = useState(false);
   const [dragValue, setDragValue] = useState(0);
-
-  useEffect(() => {
-    if (!isDragging) {
-      setDragValue(currentTime);
-    }
-  }, [currentTime, isDragging]);
 
   const maxDuration = duration > 0 ? duration : 100;
   const displayTime = isDragging ? dragValue : currentTime;
@@ -32,24 +26,13 @@ export const SeekBar = () => {
   );
 
   const handleSliderChange = (e) => {
-    setDragValue(Number(e.target.value));
-  };
-
-  const handleMouseDown = () => {
-    setIsDragging(true);
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-    seek(dragValue);
-  };
-
-  const handleTouchEnd = () => {
-    setIsDragging(false);
-    seek(dragValue);
+    const nextTime = Number(e.target.value);
+    setDragValue(nextTime);
+    if (!isDragging) seek(nextTime);
   };
 
   const handlePointerDown = () => {
+    setDragValue(currentTime);
     setIsDragging(true);
   };
 
@@ -134,8 +117,6 @@ export const SeekBar = () => {
           onPointerDown={handlePointerDown}
           onPointerUp={handlePointerUp}
           onChange={handleSliderChange}
-          onTouchStart={handleMouseDown}
-          onTouchEnd={handleTouchEnd}
           style={{
             position: "relative",
             width: "100%",

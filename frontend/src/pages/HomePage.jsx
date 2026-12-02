@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
-import { useAuth } from "../services/context/AuthContext";
-import { usePlayer } from "../context/PlayerContext";
+import { useAuth } from "../services/context/useAuth";
+import { usePlayer } from "../context/usePlayer";
 import SongCard from "../components/common/SongCard";
 import EmptyState from "../components/common/EmptyState";
 import { DEFAULT_COVER, getCoverUrl } from "../utils/assets";
