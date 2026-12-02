@@ -8,6 +8,7 @@ export default function RoomChat({
   loading,
   sending,
   currentUserId,
+  connected,
 }) {
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
@@ -48,9 +49,9 @@ export default function RoomChat({
           </span>
         </div>
 
-        <span className="room-chat-live">
+        <span className={`room-chat-live ${connected ? "" : "offline"}`}>
           <i />
-          LIVE
+          {connected ? "LIVE" : "ĐANG KẾT NỐI"}
         </span>
       </div>
 
@@ -127,7 +128,7 @@ export default function RoomChat({
           aria-label="Nhập tin nhắn"
         />
 
-        <button type="submit" disabled={!message?.trim() || sending}>
+        <button type="submit" disabled={!message?.trim() || sending || !connected}>
           {sending ? "Đang gửi..." : "Gửi ↑"}
         </button>
       </form>

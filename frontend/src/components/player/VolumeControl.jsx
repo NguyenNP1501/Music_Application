@@ -1,5 +1,4 @@
-import React from 'react';
-import { usePlayer } from '../../context/PlayerContext';
+import { usePlayer } from '../../context/usePlayer';
 
 export const VolumeControl = () => {
   const { volume, isMuted, setVolume, toggleMute } = usePlayer();

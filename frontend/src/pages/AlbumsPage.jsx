@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 import PageTitle from "../components/common/PageTitles";
 import SongCard from "../components/common/SongCard";
@@ -14,15 +14,13 @@ export default function AlbumsPage({ selectedAlbum, onSelectAlbum, onBack }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function loadAlbums(q = keyword, p = 1) {
+  const loadAlbums = useCallback(async (q, p) => {
     try {
-      setLoading(true);
-      setError("");
-
       const data = await apiRequest(
         `/albums?page=${p}&limit=12&q=${encodeURIComponent(q)}`,
       );
 
+      setError("");
       setAlbums(data.albums || []);
       setTotalPages(data.pagination?.totalPages || 1);
       setPage(p);
@@ -31,10 +29,29 @@ export default function AlbumsPage({ selectedAlbum, onSelectAlbum, onBack }) {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    loadAlbums("", 1);
+    let active = true;
+
+    apiRequest("/albums?page=1&limit=12&q=")
+      .then((data) => {
+        if (!active) return;
+        setError("");
+        setAlbums(data.albums || []);
+        setTotalPages(data.pagination?.totalPages || 1);
+        setPage(1);
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (selectedAlbum) {
@@ -93,13 +110,13 @@ export default function AlbumsPage({ selectedAlbum, onSelectAlbum, onBack }) {
       <PageTitle
         eyebrow="BỘ SƯU TẬP"
         title="Album"
-        description="Khám phá các album âm nhạc trong hệ thống."
       />
 
       <form
         className="page-search"
         onSubmit={(e) => {
           e.preventDefault();
+          setLoading(true);
           loadAlbums(keyword, 1);
         }}
       >
@@ -160,7 +177,10 @@ export default function AlbumsPage({ selectedAlbum, onSelectAlbum, onBack }) {
           <Pagination
             currentPage={page}
             totalPages={totalPages}
-            onPageChange={(nextPage) => loadAlbums(keyword, nextPage)}
+            onPageChange={(nextPage) => {
+              setLoading(true);
+              loadAlbums(keyword, nextPage);
+            }}
           />
         </>
       ) : (

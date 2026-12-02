@@ -23,22 +23,36 @@ const getPlaylists = async (req, res, next) => {
 
 const createPlaylist = async (req, res, next) => {
   try {
-    const { title, description, cover_image_url, visibility } = req.body;
+    const { title, description, cover_image_url, visibility } = req.body || {};
 
-    if (!title?.trim()) {
+    if (typeof title !== "string" || !title.trim()) {
       return res
         .status(400)
         .json({ message: "Tên playlist không được để trống." });
     }
 
+    if (description != null && typeof description !== "string") {
+      return res
+        .status(400)
+        .json({ message: "Mô tả playlist không hợp lệ." });
+    }
+
+    if (cover_image_url != null && typeof cover_image_url !== "string") {
+      return res.status(400).json({ message: "Đường dẫn ảnh không hợp lệ." });
+    }
+
+    if (visibility !== undefined && !["public", "private"].includes(visibility)) {
+      return res
+        .status(400)
+        .json({ message: "visibility phải là public hoặc private." });
+    }
+
     const playlist = await prisma.playlist.create({
       data: {
         title: title.trim(),
-        description: description || null,
-        cover_image_url: cover_image_url || null,
-        visibility: ["public", "private"].includes(visibility)
-          ? visibility
-          : "private",
+        description: description?.trim() || null,
+        cover_image_url: cover_image_url?.trim() || null,
+        visibility: visibility || "private",
         Useruser_id: req.user.user_id,
       },
     });
@@ -182,6 +196,7 @@ const addSongToPlaylist = async (req, res, next) => {
         data: {
           Playlistplaylist_id: playlistId,
           Songsong_id: songId,
+          added_at: new Date(),
         },
       });
       return res.status(201).json({ item });

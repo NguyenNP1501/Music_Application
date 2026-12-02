@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth } = require("../middlewares/auth");
 const roomController = require("../controllers/roomController");
 
 router.get("/", requireAuth, roomController.getRooms);

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { usePlayer } from '../../context/PlayerContext';
+import { useState } from 'react';
+import { usePlayer } from '../../context/usePlayer';
 import { SeekBar } from './SeekBar';
 import { VolumeControl } from './VolumeControl';
 import { BufferingSpinner } from './BufferingSpinner';

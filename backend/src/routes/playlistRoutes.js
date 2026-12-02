@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth } = require("../middlewares/auth");
 const playlistController = require("../controllers/playlistController");
 
 router.get("/", requireAuth, playlistController.getPlaylists);

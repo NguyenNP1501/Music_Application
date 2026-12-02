@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
-import { useAuth } from "../services/context/AuthContext";
 import PageTitles from "../components/common/PageTitles";
 import Pagination from "../components/common/Pagination";
 import { showToast } from "../utils/toast";
@@ -8,7 +7,6 @@ import { showToast } from "../utils/toast";
 import "./AdminDashboardPage.css";
 
 const tabs = [
-  { id: "users", label: "Tài khoản" },
   { id: "songs", label: "Bài hát" },
   { id: "albums", label: "Album" },
 ];
@@ -31,10 +29,8 @@ const emptyAlbum = {
   description: "",
 };
 
-export default function AdminDashboardPage({ mode = "manage" }) {
-  const { user } = useAuth();
-  const [tab, setTab] = useState(mode === "create" ? "songs" : "users");
-  const [users, setUsers] = useState([]);
+export default function AdminDashboardPage({ mode = "create" }) {
+  const [tab, setTab] = useState("songs");
   const [songs, setSongs] = useState([]);
   const [albums, setAlbums] = useState([]);
   const [keyword, setKeyword] = useState("");
@@ -52,35 +48,12 @@ export default function AdminDashboardPage({ mode = "manage" }) {
   const [songTotal, setSongTotal] = useState(0);
   const [albumTotal, setAlbumTotal] = useState(0);
   const [allAlbums, setAllAlbums] = useState([]);
+  const [albumsLoading, setAlbumsLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-  const [userPage, setUserPage] = useState(1);
-  const [userTotal, setUserTotal] = useState(0);
-  const [userTotalPages, setUserTotalPages] = useState(1);
 
-  async function loadUsers(q = "", page = userPage) {
-    const params = new URLSearchParams({
-      page: String(page),
-      limit: "10",
-    });
-
-    if (q.trim()) {
-      params.set("q", q.trim());
-    }
-
-    const data = await apiRequest(`/users/admin/users?${params}`);
-
-    setUsers(data.users || []);
-    setUserPage(data.pagination?.page || 1);
-    setUserTotal(data.pagination?.total || 0);
-    setUserTotalPages(data.pagination?.totalPages || 1);
-
-    return data;
-  }
-
-  async function loadSongs(q = keyword, page = songPage) {
+  const loadSongs = useCallback(async (q, page) => {
     const data = await apiRequest(
       `/songs?page=${page}&limit=12&q=${encodeURIComponent(q)}`,
     );
@@ -88,9 +61,9 @@ export default function AdminDashboardPage({ mode = "manage" }) {
     setSongPage(page);
     setSongTotal(data.pagination?.total || 0);
     setSongTotalPages(data.pagination?.totalPages || 1);
-  }
+  }, []);
 
-  async function loadAlbums(q = keyword, page = albumPage) {
+  const loadAlbums = useCallback(async (q, page) => {
     const data = await apiRequest(
       `/albums?page=${page}&limit=12&q=${encodeURIComponent(q)}`,
     );
@@ -98,9 +71,11 @@ export default function AdminDashboardPage({ mode = "manage" }) {
     setAlbumPage(page);
     setAlbumTotal(data.pagination?.total || 0);
     setAlbumTotalPages(data.pagination?.totalPages || 1);
-  }
+  }, []);
 
   async function loadAllAlbums() {
+    setAlbumsLoading(true);
+    try {
     const first = await apiRequest("/albums?page=1&limit=100");
     const rows = [...(first.albums || [])];
     const totalPages = first.pagination?.totalPages || 1;
@@ -111,6 +86,27 @@ export default function AdminDashboardPage({ mode = "manage" }) {
     }
 
     setAllAlbums(rows);
+    } finally {
+      setAlbumsLoading(false);
+    }
+  }
+
+  async function openSongForm() {
+    setTab("songs");
+    setShowSongForm(true);
+    setShowAlbumForm(false);
+    setEditingSongId(null);
+    setEditingAlbumId(null);
+    setSongForm(emptySong);
+    setAlbumForm(emptyAlbum);
+    setSongFile(null);
+    setError("");
+
+    try {
+      await loadAllAlbums();
+    } catch (err) {
+      showToast(err.message || "Không tải được danh sách album.", "error");
+    }
   }
 
   async function reloadSongsAfterDelete() {
@@ -133,7 +129,6 @@ export default function AdminDashboardPage({ mode = "manage" }) {
     setError("");
 
     try {
-      if (tab === "users") await loadUsers(q, 1);
       if (tab === "songs") await loadSongs(q, 1);
       if (tab === "albums") await loadAlbums(q, 1);
     } catch (err) {
@@ -150,7 +145,6 @@ export default function AdminDashboardPage({ mode = "manage" }) {
 
       try {
         await Promise.all([
-          loadUsers("", 1),
           loadSongs("", 1),
           loadAlbums("", 1),
           loadAllAlbums(),
@@ -163,7 +157,7 @@ export default function AdminDashboardPage({ mode = "manage" }) {
     }
 
     loadDashboard();
-  }, []);
+  }, [loadSongs, loadAlbums]);
 
   async function changeTab(nextTab) {
     setTab(nextTab);
@@ -173,7 +167,6 @@ export default function AdminDashboardPage({ mode = "manage" }) {
     setLoading(true);
 
     try {
-      if (nextTab === "users") await loadUsers("", 1);
       if (nextTab === "songs") await loadSongs("", 1);
       if (nextTab === "albums") await loadAlbums("", 1);
     } catch (err) {
@@ -186,47 +179,6 @@ export default function AdminDashboardPage({ mode = "manage" }) {
   async function search(e) {
     e.preventDefault();
     await loadCurrentTab(keyword);
-  }
-
-  async function changeRole(target) {
-    const nextRole = target.role === "admin" ? "user" : "admin";
-
-    if (!window.confirm(`Đổi vai trò tài khoản này thành ${nextRole}?`)) {
-      return;
-    }
-
-    try {
-      await apiRequest(`/users/admin/users/${target.user_id}/role`, {
-        method: "PATCH",
-        body: { role: nextRole },
-      });
-
-      showToast("Đã cập nhật vai trò tài khoản.");
-      await loadUsers(keyword, userPage);
-    } catch (err) {
-      showToast(err.message || "Không thể cập nhật vai trò.", "error");
-    }
-  }
-
-  async function deleteUser(target) {
-    if (!window.confirm(`Bạn chắc chắn muốn xóa tài khoản ${target.email}?`)) {
-      return;
-    }
-
-    try {
-      await apiRequest(`/users/admin/users/${target.user_id}`, {
-        method: "DELETE",
-      });
-
-      showToast("Đã xóa tài khoản.");
-
-      const nextPage =
-        users.length === 1 && userPage > 1 ? userPage - 1 : userPage;
-
-      await loadUsers(keyword, nextPage);
-    } catch (err) {
-      showToast(err.message || "Không thể xóa tài khoản.", "error");
-    }
   }
 
   async function createSong(e) {
@@ -292,7 +244,8 @@ export default function AdminDashboardPage({ mode = "manage" }) {
     setSaving(true);
 
     try {
-      const { audio_url, ...songData } = songForm;
+      const songData = { ...songForm };
+      delete songData.audio_url;
 
       let body = {
         ...songData,
@@ -448,33 +401,16 @@ export default function AdminDashboardPage({ mode = "manage" }) {
     }
   }
 
-  if (user?.role !== "admin") {
-    return (
-      <div className="admin-page">
-        <PageTitles title="Quản trị hệ thống" />
-        <p className="admin-error">Bạn không có quyền truy cập trang này.</p>
-      </div>
-    );
-  }
-
   return (
     <div className="admin-page">
       <PageTitles
         eyebrow={mode === "create" ? "CONTENT CREATION" : "SYSTEM MANAGEMENT"}
-        title={mode === "create" ? "Tạo nội dung mới" : "Quản trị hệ thống"}
-        description={
-          mode === "create"
-            ? "Thêm bài hát và album mới vào thư viện Music Space."
-            : "Quản lý tài khoản người dùng và thư viện âm nhạc."
-        }
+        title="Tạo nội dung mới"
+        description="Thêm bài hát và album mới vào thư viện Music Space."
       />
 
       {mode !== "create" && (
         <div className="admin-overview">
-          <div>
-            <span>Tài khoản</span>
-            <strong>{userTotal}</strong>
-          </div>
           <div>
             <span>Bài hát</span>
             <strong>{songTotal}</strong>
@@ -504,13 +440,7 @@ export default function AdminDashboardPage({ mode = "manage" }) {
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder={
-                tab === "users"
-                  ? "Tìm theo tên hoặc email..."
-                  : tab === "songs"
-                    ? "Tìm bài hát, ca sĩ..."
-                    : "Tìm album..."
-              }
+              placeholder={tab === "songs" ? "Tìm bài hát, ca sĩ..." : "Tìm album..."}
             />
             <button type="submit">Tìm kiếm</button>
           </form>
@@ -525,15 +455,7 @@ export default function AdminDashboardPage({ mode = "manage" }) {
             type="button"
             className={tab === "songs" ? "active" : ""}
             onClick={() => {
-              setTab("songs");
-              setShowSongForm(true);
-              setShowAlbumForm(false);
-              setEditingSongId(null);
-              setEditingAlbumId(null);
-              setSongForm(emptySong);
-              setAlbumForm(emptyAlbum);
-              setSongFile(null);
-              setError("");
+              openSongForm();
             }}
           >
             <span className="create-content-icon">♫</span>
@@ -652,6 +574,7 @@ export default function AdminDashboardPage({ mode = "manage" }) {
               Album
               <select
                 value={songForm.Albumalbum_id}
+                disabled={albumsLoading}
                 onChange={(e) =>
                   setSongForm({
                     ...songForm,
@@ -659,7 +582,9 @@ export default function AdminDashboardPage({ mode = "manage" }) {
                   })
                 }
               >
-                <option value="">Không thuộc album</option>
+                <option value="">
+                  {albumsLoading ? "Đang tải danh sách album..." : "Không thuộc album"}
+                </option>
 
                 {allAlbums.map((album) => (
                   <option key={album.album_id} value={album.album_id}>
@@ -798,71 +723,6 @@ export default function AdminDashboardPage({ mode = "manage" }) {
         <section className="admin-table-section">
           {loading ? (
             <p className="admin-loading">Đang tải dữ liệu...</p>
-          ) : tab === "users" ? (
-            <>
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Tài khoản</th>
-                    <th>Email</th>
-                    <th>Vai trò</th>
-                    <th>Ngày tạo</th>
-                    <th>Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((target) => (
-                    <tr key={target.user_id}>
-                      <td>{target.full_name}</td>
-                      <td>{target.email}</td>
-                      <td>
-                        <span className={`admin-role ${target.role}`}>
-                          {target.role === "admin" ? "Admin" : "User"}
-                        </span>
-                      </td>
-                      <td>
-                        {target.created_at
-                          ? new Date(target.created_at).toLocaleDateString(
-                              "vi-VN",
-                            )
-                          : "—"}
-                      </td>
-                      <td>
-                        {target.user_id !== user.user_id && (
-                          <div className="admin-row-actions">
-                            <button onClick={() => changeRole(target)}>
-                              Đổi quyền
-                            </button>
-                            <button
-                              className="delete"
-                              onClick={() => deleteUser(target)}
-                            >
-                              Xóa
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              <Pagination
-                page={userPage}
-                totalPages={userTotalPages}
-                onChange={async (nextPage) => {
-                  setLoading(true);
-                  setError("");
-                  try {
-                    await loadUsers(keyword, nextPage);
-                  } catch (err) {
-                    setError(err.message);
-                  } finally {
-                    setLoading(false);
-                  }
-                }}
-              />
-            </>
           ) : tab === "songs" ? (
             <>
               <table className="admin-table">
@@ -1009,8 +869,7 @@ export default function AdminDashboardPage({ mode = "manage" }) {
           )}
 
           {!loading &&
-            ((tab === "users" && users.length === 0) ||
-              (tab === "songs" && songs.length === 0) ||
+            ((tab === "songs" && songs.length === 0) ||
               (tab === "albums" && albums.length === 0)) && (
               <p className="admin-empty">Không có dữ liệu phù hợp.</p>
             )}

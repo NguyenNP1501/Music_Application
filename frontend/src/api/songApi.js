@@ -21,6 +21,6 @@ export const getSongById = async (id) => {
 };
 
 export const getStreamUrl = (songId) => {
-  // Trỏ trực tiếp cổng 3000 của backend để stream nhạc HTTP 206
-  return `http://localhost:3000/api/songs/${songId}/stream`;
+  const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+  return `${apiUrl.replace(/\/$/, "")}/songs/${songId}/stream`;
 };

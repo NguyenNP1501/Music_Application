@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
-import { useAuth } from "../services/context/AuthContext";
-import { usePlayer } from "../context/PlayerContext";
+import { useAuth } from "../services/context/useAuth";
+import { usePlayer } from "../context/usePlayer";
 import PageTitle from "../components/common/PageTitles";
 import EmptyState from "../components/common/EmptyState";
 import "./PlaylistsPage.css";
@@ -18,16 +18,13 @@ export default function PlaylistsPage() {
   const [visibility, setVisibility] = useState("private");
   const [editingPlaylist, setEditingPlaylist] = useState(null);
   const [selectedSongs, setSelectedSongs] = useState({});
+  const [songSearches, setSongSearches] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
-  async function loadData(showLoading = true) {
+  async function loadData() {
     try {
-      if (showLoading) setLoading(true);
-      setError("");
-
       const [playlistData, songData] = await Promise.all([
         apiRequest("/playlists"),
         apiRequest("/songs"),
@@ -40,15 +37,40 @@ export default function PlaylistsPage() {
       );
 
       setSongs(Array.isArray(songData) ? songData : songData?.songs || []);
+      setError("");
     } catch (err) {
       setError(err.message || "Không thể tải dữ liệu playlist.");
     } finally {
-      if (showLoading) setLoading(false);
+      setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadData();
+    let active = true;
+
+    Promise.all([apiRequest("/playlists"), apiRequest("/songs")])
+      .then(([playlistData, songData]) => {
+        if (!active) return;
+        setPlaylists(
+          Array.isArray(playlistData)
+            ? playlistData
+            : playlistData?.playlists || [],
+        );
+        setSongs(Array.isArray(songData) ? songData : songData?.songs || []);
+        setError("");
+      })
+      .catch((err) => {
+        if (active) {
+          setError(err.message || "Không thể tải dữ liệu playlist.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function createPlaylist(e) {
@@ -76,7 +98,7 @@ export default function PlaylistsPage() {
       setVisibility("private");
 
       showToast("Đã tạo playlist thành công.");
-      await loadData(false);
+      await loadData();
     } catch (err) {
       showToast(err.message || "Không thể tạo playlist.", "error");
     } finally {
@@ -128,7 +150,7 @@ export default function PlaylistsPage() {
 
       setEditingPlaylist(null);
       showToast("Đã cập nhật playlist thành công.");
-      await loadData(false);
+      await loadData();
     } catch (err) {
       showToast(err.message || "Không thể cập nhật playlist.", "error");
     } finally {
@@ -156,9 +178,10 @@ export default function PlaylistsPage() {
         ...old,
         [playlistId]: "",
       }));
+      setSongSearches((old) => ({ ...old, [playlistId]: "" }));
 
       showToast("Đã thêm bài hát vào playlist.");
-      await loadData(false);
+      await loadData();
     } catch (err) {
       showToast(err.message || "Không thể thêm bài hát.", "error");
     }
@@ -175,7 +198,7 @@ export default function PlaylistsPage() {
       });
 
       showToast("Đã xóa bài hát khỏi playlist.");
-      await loadData(false);
+      await loadData();
     } catch (err) {
       showToast(err.message || "Không thể xóa bài hát.", "error");
     }
@@ -195,7 +218,7 @@ export default function PlaylistsPage() {
       }
 
       showToast("Đã xóa playlist thành công.");
-      await loadData(false);
+      await loadData();
     } catch (err) {
       showToast(err.message || "Không thể xóa playlist.", "error");
     }
@@ -206,7 +229,6 @@ export default function PlaylistsPage() {
       <PageTitle
         eyebrow="YOUR COLLECTION"
         title="Playlist"
-        description="Tạo danh sách phát và quản lý những bài hát yêu thích."
       />
 
       <section className="playlist-create-form">
@@ -214,7 +236,6 @@ export default function PlaylistsPage() {
           <div className="playlist-section-icon">＋</div>
           <div>
             <h3>Tạo playlist mới</h3>
-            <p>Tạo một danh sách phát theo sở thích của bạn.</p>
           </div>
         </div>
 
@@ -277,7 +298,6 @@ export default function PlaylistsPage() {
         <div>
           <span className="playlist-eyebrow">LIBRARY</span>
           <h2>Danh sách playlist</h2>
-          <p>Những danh sách phát hiện có trong hệ thống.</p>
         </div>
 
         {!loading && (
@@ -299,6 +319,18 @@ export default function PlaylistsPage() {
               editingPlaylist?.playlist_id === playlist.playlist_id;
 
             const playlistSongs = playlist.songs || [];
+            const songSearch = songSearches[playlist.playlist_id] || "";
+            const matchingSongs = songSearch.trim()
+              ? songs
+                  .filter((song) => {
+                    const alreadyAdded = playlistSongs.some(
+                      (item) => item.song?.song_id === song.song_id,
+                    );
+                    const searchableText = `${song.title || ""} ${song.singer || ""}`.toLowerCase();
+                    return !alreadyAdded && searchableText.includes(songSearch.trim().toLowerCase());
+                  })
+                  .slice(0, 6)
+              : [];
 
             return (
               <article className="playlist-card" key={playlist.playlist_id}>
@@ -481,24 +513,61 @@ export default function PlaylistsPage() {
 
                 {isOwner && (
                   <div className="playlist-add-song">
-                    <select
-                      aria-label="Chọn bài hát muốn thêm"
-                      value={selectedSongs[playlist.playlist_id] || ""}
-                      onChange={(e) =>
-                        setSelectedSongs((old) => ({
-                          ...old,
-                          [playlist.playlist_id]: e.target.value,
-                        }))
-                      }
-                    >
-                      <option value="">Chọn bài hát muốn thêm</option>
-
-                      {songs.map((song) => (
-                        <option key={song.song_id} value={song.song_id}>
-                          {song.title} - {song.singer || "Chưa rõ nghệ sĩ"}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="playlist-song-search">
+                      <input
+                        type="search"
+                        role="combobox"
+                        aria-label="Tìm bài hát muốn thêm"
+                        aria-autocomplete="list"
+                        aria-expanded={Boolean(songSearch.trim() && !selectedSongs[playlist.playlist_id])}
+                        placeholder="Tìm bài hát hoặc nghệ sĩ..."
+                        value={songSearch}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setSongSearches((old) => ({
+                            ...old,
+                            [playlist.playlist_id]: value,
+                          }));
+                          setSelectedSongs((old) => ({
+                            ...old,
+                            [playlist.playlist_id]: "",
+                          }));
+                        }}
+                      />
+                      {songSearch.trim() && !selectedSongs[playlist.playlist_id] && (
+                        <div className="playlist-song-suggestions" role="listbox">
+                          {matchingSongs.length ? (
+                            matchingSongs.map((song) => (
+                              <button
+                                type="button"
+                                role="option"
+                                aria-selected="false"
+                                className="playlist-song-suggestion"
+                                key={song.song_id}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  setSelectedSongs((old) => ({
+                                    ...old,
+                                    [playlist.playlist_id]: String(song.song_id),
+                                  }));
+                                  setSongSearches((old) => ({
+                                    ...old,
+                                    [playlist.playlist_id]: `${song.title} — ${song.singer || "Chưa rõ nghệ sĩ"}`,
+                                  }));
+                                }}
+                              >
+                                <strong>{song.title}</strong>
+                                <span>{song.singer || "Chưa rõ nghệ sĩ"}</span>
+                              </button>
+                            ))
+                          ) : (
+                            <div className="playlist-song-suggestion-empty">
+                              Không tìm thấy bài hát phù hợp.
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
 
                     <button
                       type="button"

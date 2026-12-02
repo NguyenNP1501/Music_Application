@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "./services/context/AuthContext";
+import { useAuth } from "./services/context/useAuth";
 import AppLayout from "./components/layout/AppLayout";
 import AuthPage from "./pages/AuthPage";
 import HomePage from "./pages/HomePage";
@@ -67,8 +67,7 @@ export default function App() {
     setPage("artists");
   };
 
-  const currentPage =
-    ["admin", "create"].includes(page) && user.role !== "admin" ? "home" : page;
+  const currentPage = page;
 
   const pages = {
     home: <HomePage navigate={setPage} onSelectAlbum={openAlbum} />,
@@ -105,7 +104,6 @@ export default function App() {
 
     profile: <ProfilePage theme={theme} onThemeChange={setTheme} />,
 
-    admin: <AdminDashboardPage />,
     create: <AdminDashboardPage mode="create" />,
   };
 
@@ -119,6 +117,8 @@ export default function App() {
     <AppLayout
       page={sidebarPage}
       navigate={setPage}
+      onSelectAlbum={openAlbum}
+      onSelectArtist={openArtist}
       theme={theme}
       onThemeChange={setTheme}
     >

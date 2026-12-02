@@ -6,7 +6,7 @@
 /* OVERVIEW */
 .admin-overview {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 25px;
 }
@@ -277,24 +277,6 @@
 
 .admin-table tbody tr:last-child td {
   border-bottom: 0;
-}
-
-/* ROLE */
-.admin-role {
-  padding: 5px 9px;
-  border-radius: 20px;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.admin-role.admin {
-  background: var(--music-soft);
-  color: var(--music-primary);
-}
-
-.admin-role.user {
-  background: var(--music-hover);
-  color: var(--music-muted);
 }
 
 /* ACTION BUTTONS */

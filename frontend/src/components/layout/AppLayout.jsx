@@ -3,11 +3,13 @@ import Sidebar from "./Sidebar";
 import Header from "./Header";
 import NotificationPanel from "./NotificationPanel";
 import { PlayerBar } from "../player/PlayerBar";
-import { usePlayer } from "../../context/PlayerContext";
+import { usePlayer } from "../../context/usePlayer";
 
 export default function AppLayout({
   page,
   navigate,
+  onSelectAlbum,
+  onSelectArtist,
   theme,
   onThemeChange,
   children,
@@ -52,6 +54,8 @@ export default function AppLayout({
       <div className="app-main" ref={mainRef}>
         <Header
           navigate={navigate}
+          onSelectAlbum={onSelectAlbum}
+          onSelectArtist={onSelectArtist}
           onNotifications={() => setShowNotifications((v) => !v)}
           theme={theme}
           onThemeChange={onThemeChange}

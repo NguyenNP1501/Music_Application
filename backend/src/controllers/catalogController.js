@@ -34,9 +34,6 @@ const validUrl = (value, required = false) => {
   }
 };
 
-const canManage = (record, userId, role) =>
-  record.Useruser_id === userId || role === "admin";
-
 const isMp3Buffer = (buffer) => {
   if (!Buffer.isBuffer(buffer) || buffer.length < 3) {
     return false;
@@ -145,11 +142,6 @@ const uploadSong = async (req, res, next) => {
         });
       }
 
-      if (!canManage(album, req.user.user_id, req.user.role)) {
-        return res.status(403).json({
-          message: "Bạn không có quyền thêm bài hát vào album này.",
-        });
-      }
     }
 
     uploadedFile = await uploadToCloudinary(req.file.buffer);
@@ -282,11 +274,6 @@ const updateSong = async (req, res, next) => {
       return res.status(404).json({ message: "Không tìm thấy bài hát." });
     }
 
-    if (!canManage(old, req.user.user_id, req.user.role)) {
-      return res
-        .status(403)
-        .json({ message: "Bạn không có quyền sửa bài hát này." });
-    }
 
     const data = {};
     const textFields = ["title", "singer", "composer", "genre", "description"];
@@ -330,11 +317,6 @@ const updateSong = async (req, res, next) => {
           return res.status(400).json({ message: "Album không tồn tại." });
         }
 
-        if (!canManage(album, req.user.user_id, req.user.role)) {
-          return res
-            .status(403)
-            .json({ message: "Bạn không có quyền sử dụng album này." });
-        }
         data.Albumalbum_id = albumId;
       }
     }
@@ -420,11 +402,6 @@ const deleteSong = async (req, res, next) => {
       return res.status(404).json({ message: "Không tìm thấy bài hát." });
     }
 
-    if (!canManage(song, req.user.user_id, req.user.role)) {
-      return res
-        .status(403)
-        .json({ message: "Bạn không có quyền xóa bài hát này." });
-    }
 
     // Xóa bản ghi trước để đảm bảo bài hát không còn xuất hiện trong hệ thống nếu việc xóa file Cloudinary gặp lỗi.
     await prisma.song.delete({ where: { song_id: songId } });
@@ -529,11 +506,6 @@ const updateAlbum = async (req, res, next) => {
 
     const old = await prisma.album.findUnique({ where: { album_id: albumId } });
     if (!old) return res.status(404).json({ message: "Không tìm thấy album." });
-    if (!canManage(old, req.user.user_id, req.user.role)) {
-      return res
-        .status(403)
-        .json({ message: "Bạn không có quyền sửa album này." });
-    }
 
     const data = {};
     if (req.body.title !== undefined) {
@@ -591,11 +563,6 @@ const deleteAlbum = async (req, res, next) => {
     });
     if (!album)
       return res.status(404).json({ message: "Không tìm thấy album." });
-    if (!canManage(album, req.user.user_id, req.user.role)) {
-      return res
-        .status(403)
-        .json({ message: "Bạn không có quyền xóa album này." });
-    }
     if (album._count.songs > 0) {
       return res.status(409).json({
         message: `Không thể xóa album vì vẫn còn ${album._count.songs} bài hát. Hãy chuyển hoặc xóa các bài hát trước.`,

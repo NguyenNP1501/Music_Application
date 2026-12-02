@@ -1,32 +1,15 @@
-import React, {
-  createContext,
-  useContext,
+import {
   useState,
   useRef,
   useEffect,
   useCallback,
 } from "react";
-import { useAuth } from "../services/context/AuthContext";
+import { useAuth } from "../services/context/useAuth";
 import { getStreamUrl } from "../api/songApi";
+import { PlayerContext } from "./PlayerContextValue";
+import { normalizeSong } from "./normalizeSong";
 
-const PlayerContext = createContext(null);
-
-export const normalizeSong = (song) => {
-  if (!song) return null;
-  const id = song.id || song.song_id;
-  if (!id) return null;
-  const title = song.title || "Không rõ tiêu đề";
-  const artist = song.artist || song.singer || "Chưa rõ nghệ sĩ";
-  const coverUrl =
-    song.coverUrl ||
-    song.cover_image_url ||
-    song.album?.cover_image_url ||
-    "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=100&h=100&fit=crop";
-  const durationSec = song.durationSec || 0;
-  return { id, song_id: id, title, artist, singer: artist, coverUrl, durationSec };
-};
-
-export const PlayerProvider = ({ children }) => {
+export function PlayerProvider({ children }) {
   const { user } = useAuth();
   const audioRef = useRef(null);
   const queueRef = useRef([]);
@@ -337,14 +320,4 @@ export const PlayerProvider = ({ children }) => {
       />
     </PlayerContext.Provider>
   );
-};
-
-export const usePlayer = () => {
-  const context = useContext(PlayerContext);
-
-  if (!context) {
-    throw new Error("usePlayer phải được sử dụng bên trong PlayerProvider");
-  }
-
-  return context;
-};
+}

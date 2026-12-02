@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
-import { useAuth } from "../services/context/AuthContext";
-import { usePlayer } from "../context/PlayerContext";
+import { useAuth } from "../services/context/useAuth";
+import { usePlayer } from "../context/usePlayer";
 import SongCard from "../components/common/SongCard";
 import EmptyState from "../components/common/EmptyState";
 import { DEFAULT_COVER, getCoverUrl } from "../utils/assets";
@@ -74,7 +74,7 @@ export default function HomePage({ navigate, onSelectAlbum }) {
     <div className="figma-home-container">
       {/* 1. Header Greeting (Figma Frame 6:885 & 6:886) */}
       <div className="home-greeting-section">
-        <span className="home-eyebrow-text">CHÀO BUỔI TỐI, {greetingName}</span>
+        <span className="home-eyebrow-text">XIN CHÀO, {greetingName}</span>
         <h1 className="home-main-title">Hôm nay, bạn muốn nghe gì?</h1>
       </div>
 

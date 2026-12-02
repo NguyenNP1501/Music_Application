@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth } = require("../middlewares/auth");
 const socialController = require("../controllers/socialController");
 
 router.post("/users/:id/follow", requireAuth, socialController.followUser);

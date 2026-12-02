@@ -1,19 +1,23 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../services/context/AuthContext";
+import { useAuth } from "../services/context/useAuth";
 import { apiRequest } from "../services/api";
 import PageTitles from "../components/common/PageTitles";
 import { showToast } from "../utils/toast";
 
 import "./ProfilePage.css";
 
+function getProfileForm(user) {
+  return {
+    full_name: user?.full_name || "",
+    nickname: user?.nickname || "",
+    avatar_url: user?.avatar_url || "",
+    dateOfBirth: user?.dateOfBirth ? user.dateOfBirth.slice(0, 10) : "",
+  };
+}
+
 export default function ProfilePage({ theme, onThemeChange }) {
   const { user, updateUser, logout } = useAuth();
-  const [form, setForm] = useState({
-    full_name: "",
-    nickname: "",
-    avatar_url: "",
-    dateOfBirth: "",
-  });
+  const [form, setForm] = useState(() => getProfileForm(user));
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
     newPassword: "",
@@ -29,13 +33,6 @@ export default function ProfilePage({ theme, onThemeChange }) {
 
   useEffect(() => {
     if (!user) return;
-
-    setForm({
-      full_name: user.full_name || "",
-      nickname: user.nickname || "",
-      avatar_url: user.avatar_url || "",
-      dateOfBirth: user.dateOfBirth ? user.dateOfBirth.slice(0, 10) : "",
-    });
 
     Promise.all([
       apiRequest("/playlists"),
@@ -64,7 +61,8 @@ export default function ProfilePage({ theme, onThemeChange }) {
     if (!payload.dateOfBirth) delete payload.dateOfBirth;
 
     try {
-      await updateUser(payload);
+      const updatedUser = await updateUser(payload);
+      setForm(getProfileForm(updatedUser));
       showToast("Thông tin cá nhân đã được cập nhật.");
     } catch (err) {
       showToast(
@@ -130,7 +128,7 @@ export default function ProfilePage({ theme, onThemeChange }) {
         <div className="profile-summary-info">
           <h2>{user?.full_name}</h2>
           <p>{user?.email}</p>
-          <span>{user?.role === "admin" ? "Quản trị viên" : "Thành viên"}</span>
+          <span>Thành viên</span>
         </div>
       </section>
 

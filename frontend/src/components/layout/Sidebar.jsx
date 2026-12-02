@@ -1,5 +1,3 @@
-import { useAuth } from "../../services/context/AuthContext";
-
 const menus = [
   { id: "home", icon: "⌂", label: "Trang chủ" },
   { id: "library", icon: "▤", label: "Thư viện" },
@@ -9,8 +7,6 @@ const menus = [
 ];
 
 export default function Sidebar({ page, navigate }) {
-  const { user } = useAuth();
-
   return (
     <aside className="sidebar">
       {/* Brand: Match Figma Frame 6:60 */}
@@ -35,32 +31,15 @@ export default function Sidebar({ page, navigate }) {
           </button>
         ))}
 
-        {user?.role === "admin" && (
-          <button
-            type="button"
-            className={`nav-item ${page === "create" ? "active" : ""}`}
-            onClick={() => navigate("create")}
-          >
-            <span className="nav-icon">＋</span>
-            <span className="nav-text">Tạo mới</span>
-          </button>
-        )}
+        <button
+          type="button"
+          className={`nav-item ${page === "create" ? "active" : ""}`}
+          onClick={() => navigate("create")}
+        >
+          <span className="nav-icon">＋</span>
+          <span className="nav-text">Tạo mới</span>
+        </button>
       </nav>
-
-      {user?.role === "admin" && (
-        <div className="sidebar-admin">
-          <p className="sidebar-label">QUẢN TRỊ</p>
-
-          <button
-            type="button"
-            className={`nav-item ${page === "admin" ? "active" : ""}`}
-            onClick={() => navigate("admin")}
-          >
-            <span className="nav-icon">⚙</span>
-            <span className="nav-text">Quản trị hệ thống</span>
-          </button>
-        </div>
-      )}
 
       <div className="sidebar-bottom">
         <div className="sidebar-note">Một nhịp điệu. Một hệ thống.</div>

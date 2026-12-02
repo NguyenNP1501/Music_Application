@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAuth } from "../services/context/AuthContext";
+import { useAuth } from "../services/context/useAuth";
 import { apiRequest } from "../services/api";
 import { DEFAULT_COVER } from "../utils/assets";
 import "./AuthPage.css";
@@ -193,7 +193,6 @@ export default function AuthPage() {
                       name="full_name"
                       value={form.full_name}
                       onChange={change}
-                      placeholder="Nguyễn Văn A"
                       required
                     />
                   </div>
@@ -205,7 +204,6 @@ export default function AuthPage() {
                       name="nickname"
                       value={form.nickname}
                       onChange={change}
-                      placeholder="Anh Minh"
                     />
                   </div>
 
@@ -229,7 +227,6 @@ export default function AuthPage() {
                     name="email"
                     value={form.email}
                     onChange={change}
-                    placeholder="anhminh@email.com"
                     autoComplete="email"
                     required
                   />
@@ -245,7 +242,6 @@ export default function AuthPage() {
                       name="password"
                       value={form.password}
                       onChange={change}
-                      placeholder="••••••••••••"
                       autoComplete={isLogin ? "current-password" : "new-password"}
                       minLength={8}
                       required
@@ -270,7 +266,6 @@ export default function AuthPage() {
                       name="confirmPassword"
                       value={form.confirmPassword}
                       onChange={change}
-                      placeholder="••••••••••••"
                       autoComplete="new-password"
                       required
                     />

@@ -465,8 +465,83 @@
   margin-top: 15px;
 }
 
-.playlist-add-song select {
+.playlist-song-search {
+  position: relative;
   flex: 1;
+  min-width: 0;
+}
+
+.playlist-song-search input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid var(--music-border);
+  border-radius: 9px;
+  outline: none;
+  background: var(--music-input-bg, var(--music-surface));
+  color: var(--music-text);
+  font: inherit;
+  font-size: 11px;
+}
+
+.playlist-song-search input:focus {
+  border-color: var(--music-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--music-primary) 14%, transparent);
+}
+
+.playlist-song-suggestions {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--music-border);
+  border-radius: 10px;
+  background: var(--music-surface);
+  box-shadow: var(--music-shadow);
+}
+
+.playlist-song-suggestion {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--music-border);
+  background: transparent;
+  color: var(--music-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.playlist-song-suggestion:last-child {
+  border-bottom: 0;
+}
+
+.playlist-song-suggestion:hover,
+.playlist-song-suggestion:focus-visible {
+  outline: none;
+  background: var(--music-soft);
+}
+
+.playlist-song-suggestion strong {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playlist-song-suggestion span,
+.playlist-song-suggestion-empty {
+  color: var(--music-muted);
+  font-size: 10px;
+}
+
+.playlist-song-suggestion-empty {
+  padding: 12px;
 }
 
 .playlist-add-song button {
@@ -520,7 +595,7 @@
 :root[data-theme="dark"] .playlist-form-grid select,
 :root[data-theme="dark"] .playlist-edit-grid input,
 :root[data-theme="dark"] .playlist-edit-grid select,
-:root[data-theme="dark"] .playlist-add-song select {
+:root[data-theme="dark"] .playlist-song-search input {
   border-color: var(--music-border);
   background: var(--music-input-bg);
   color: var(--music-text);
@@ -623,6 +698,10 @@
   .playlist-add-song {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .playlist-song-search {
+    width: 100%;
   }
 
   .playlist-add-song button {

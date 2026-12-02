@@ -126,13 +126,6 @@
   white-space: nowrap;
 }
 
-/* Admin block */
-.sidebar-admin {
-  margin-top: 20px;
-  border-top: 1px solid var(--music-line);
-  padding-top: 10px;
-}
-
 /* Bottom note */
 .sidebar-bottom {
   margin-top: auto;

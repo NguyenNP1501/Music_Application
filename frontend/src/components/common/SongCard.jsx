@@ -1,8 +1,24 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../../services/context/AuthContext";
-import { usePlayer } from "../../context/PlayerContext";
+import { useAuth } from "../../services/context/useAuth";
+import { usePlayer } from "../../context/usePlayer";
 import { showToast } from "../../utils/toast";
 import { getCoverUrl } from "../../utils/assets";
+
+function isSongSaved(userId, songId) {
+  if (!userId) return false;
+
+  try {
+    const items = JSON.parse(
+      localStorage.getItem(`music-space-saved-${userId}`) || "[]",
+    );
+    return (
+      Array.isArray(items) &&
+      items.some((item) => Number(item.song_id) === Number(songId))
+    );
+  } catch {
+    return false;
+  }
+}
 
 export default function SongCard({
   song,
@@ -13,42 +29,13 @@ export default function SongCard({
 }) {
   const { playSong } = usePlayer();
   const { user } = useAuth();
-  const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    if (!user?.user_id) {
-      setSaved(false);
-      return;
-    }
-
-    try {
-      const items = JSON.parse(
-        localStorage.getItem(`music-space-saved-${user.user_id}`) || "[]",
-      );
-      setSaved(
-        items.some((item) => Number(item.song_id) === Number(song.song_id)),
-      );
-    } catch {
-      setSaved(false);
-    }
-  }, [user?.user_id, song.song_id]);
+  const [saved, setSaved] = useState(() =>
+    isSongSaved(user?.user_id, song.song_id),
+  );
 
   useEffect(() => {
     const handleSavedChange = () => {
-      if (!user?.user_id) {
-        setSaved(false);
-        return;
-      }
-      try {
-        const items = JSON.parse(
-          localStorage.getItem(`music-space-saved-${user.user_id}`) || "[]",
-        );
-        setSaved(
-          items.some((item) => Number(item.song_id) === Number(song.song_id)),
-        );
-      } catch {
-        setSaved(false);
-      }
+      setSaved(isSongSaved(user?.user_id, song.song_id));
     };
     window.addEventListener("music-saved-change", handleSavedChange);
     return () => {
@@ -76,40 +63,38 @@ export default function SongCard({
 
   const toggleSaved = (event) => {
     event.stopPropagation();
-    const userId = JSON.parse(
-      localStorage.getItem("music-current-user") || "null",
-    )?.user_id;
+    const userId = user?.user_id;
     if (!userId) {
       showToast("Vui lòng đăng nhập để lưu bài hát.", "error");
       return;
     }
 
     const key = `music-space-saved-${userId}`;
-    let items = [];
+    let items;
 
     try {
       items = JSON.parse(localStorage.getItem(key) || "[]");
     } catch {
-      items = [];
+      // Replace malformed saved data with a fresh list below.
     }
 
+    const savedItems = Array.isArray(items) ? items : [];
+
     const nextSaved = !saved;
-    if (saved) {
-      items = items.filter((item) => item.song_id !== song.song_id);
-    } else {
-      items = [
+    const nextItems = saved
+      ? savedItems.filter((item) => item.song_id !== song.song_id)
+      : [
         {
           song_id: song.song_id,
           title: song.title,
           singer: song.singer,
           cover_image_url: cover,
         },
-        ...items,
+        ...savedItems,
       ];
-    }
 
     try {
-      localStorage.setItem(key, JSON.stringify(items));
+      localStorage.setItem(key, JSON.stringify(nextItems));
       setSaved(nextSaved);
       window.dispatchEvent(new Event("music-saved-change"));
       showToast(

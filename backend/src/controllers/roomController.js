@@ -1,4 +1,6 @@
 const prisma = require("../config/prisma");
+const { getSocketServer } = require("../sockets/registry");
+const { roomSocketKey } = require("../sockets/socket.utils");
 
 const validId = (v) =>
   Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null;
@@ -7,7 +9,7 @@ const getRooms = async (req, res, next) => {
   try {
     const rooms = await prisma.room.findMany({
       include: {
-        creator: {
+        user: {
           select: {
             user_id: true,
             full_name: true,
@@ -25,6 +27,9 @@ const getRooms = async (req, res, next) => {
             role: true,
           },
         },
+        song: {
+          include: { album: true },
+        },
         _count: {
           select: {
             users: true,
@@ -37,7 +42,12 @@ const getRooms = async (req, res, next) => {
       },
     });
 
-    return res.json({ rooms });
+    // Never expose the secret itself in the room list; clients only need to know whether it is required.
+    const visibleRooms = rooms.map(({ room_code, ...room }) => ({
+      ...room,
+      has_room_code: Boolean(room_code),
+    }));
+    return res.json({ rooms: visibleRooms });
   } catch (error) {
     next(error);
   }
@@ -116,23 +126,44 @@ const getRoomMembers = async (req, res, next) => {
 const createRoom = async (req, res, next) => {
   try {
     const room_name = String(req.body.room_name || "").trim();
+    const songId = validId(req.body.song_id);
+    const room_code = typeof req.body.room_code === "string"
+      ? req.body.room_code.trim()
+      : "";
     if (!room_name)
       return res
         .status(400)
         .json({ message: "Tên phòng không được để trống." });
+    if (room_name.length > 100) {
+      return res.status(400).json({ message: "Tên phòng tối đa 100 ký tự." });
+    }
+    if (room_code.length > 100) {
+      return res.status(400).json({ message: "Mã phòng tối đa 100 ký tự." });
+    }
+    if (!songId) {
+      return res.status(400).json({ message: "Vui lòng chọn bài hát cho phòng." });
+    }
+
+    const song = await prisma.song.findUnique({ where: { song_id: songId } });
+    if (!song) {
+      return res.status(404).json({ message: "Không tìm thấy bài hát." });
+    }
 
     const room = await prisma.room.create({
       data: {
         room_name,
+        room_code: room_code || null,
         created_by: req.user.user_id,
+        songId,
         users: {
           create: {
             Useruser_id: req.user.user_id,
+            jointed_at: new Date(),
             role: "owner",
           },
         },
       },
-      include: { users: true },
+      include: { users: true, song: { include: { album: true } } },
     });
 
     return res.status(201).json({ room });
@@ -147,9 +178,19 @@ const joinRoom = async (req, res, next) => {
     if (!roomId)
       return res.status(400).json({ message: "ID phòng không hợp lệ." });
 
-    const room = await prisma.room.findUnique({ where: { room_id: roomId } });
+    const room = await prisma.room.findUnique({
+      where: { room_id: roomId },
+      select: { room_id: true, room_code: true },
+    });
     if (!room)
       return res.status(404).json({ message: "Không tìm thấy phòng." });
+
+    const suppliedRoomCode = typeof req.body?.room_code === "string"
+      ? req.body.room_code.trim()
+      : "";
+    if (room.room_code && room.room_code !== suppliedRoomCode) {
+      return res.status(403).json({ message: "Mã vào phòng không đúng." });
+    }
 
     const member = await prisma.user_Room.upsert({
       where: {
@@ -161,6 +202,7 @@ const joinRoom = async (req, res, next) => {
       create: {
         Useruser_id: req.user.user_id,
         Roomroom_id: roomId,
+        jointed_at: new Date(),
         role: "member",
       },
       update: {},
@@ -268,6 +310,7 @@ const sendRoomMessage = async (req, res, next) => {
     const message = await prisma.message.create({
       data: {
         content,
+        created_at: new Date(),
         sender_id: req.user.user_id,
         Roomroom_id: roomId,
       },
@@ -294,13 +337,12 @@ const deleteRoom = async (req, res, next) => {
     if (!room)
       return res.status(404).json({ message: "Không tìm thấy phòng." });
 
-    if (room.created_by !== req.user.user_id && req.user.role !== "admin") {
-      return res
-        .status(403)
-        .json({ message: "Chỉ chủ phòng hoặc admin mới được xóa phòng." });
-    }
-
-    await prisma.room.delete({ where: { room_id: roomId } });
+    await prisma.$transaction(async (tx) => {
+      await tx.message.deleteMany({ where: { Roomroom_id: roomId } });
+      await tx.user_Room.deleteMany({ where: { Roomroom_id: roomId } });
+      await tx.room.delete({ where: { room_id: roomId } });
+    });
+    getSocketServer()?.to(roomSocketKey(roomId)).emit("room_deleted", { roomId });
     return res.json({ message: "Đã xóa phòng." });
   } catch (error) {
     next(error);

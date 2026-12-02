@@ -18,7 +18,6 @@ const USER_SELECT = {
   dateOfBirth: true,
   avatar_url: true,
   nickname: true,
-  role: true,
   created_at: true,
 };
 
@@ -62,7 +61,6 @@ const register = async (req, res, next) => {
         dateOfBirth: dob.value || new Date("2000-01-01T00:00:00.000Z"),
         avatar_url: "",
         nickname: nickname.value ?? null,
-        role: "user",
       },
       select: USER_SELECT,
     });
@@ -103,7 +101,6 @@ const login = async (req, res, next) => {
       dateOfBirth: user.dateOfBirth,
       avatar_url: user.avatar_url,
       nickname: user.nickname,
-      role: user.role,
       created_at: user.created_at,
     };
 

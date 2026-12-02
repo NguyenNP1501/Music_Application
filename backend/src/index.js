@@ -5,12 +5,12 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error("JWT_SECRET phải có ít nhất 32 ký tự trong file .env.");
 }
 
-const app = require('./app');
+const { server, io } = require('./app');
 const prisma = require('./config/prisma');
 
 const PORT = Number(process.env.PORT || 3000);
 
-const server = app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`Music Application API đang chạy tại http://localhost:${PORT}`);
 });
 
@@ -24,7 +24,7 @@ async function shutdown() {
 
   try {
     await new Promise((resolve, reject) => {
-      server.close((error) => (error ? reject(error) : resolve()));
+      io.close((error) => (error ? reject(error) : resolve()));
     });
     await prisma.$disconnect();
     process.exit(0);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 import PageTitle from "../components/common/PageTitles";
 import SongCard from "../components/common/SongCard";
@@ -20,17 +20,16 @@ export default function ArtistsPage({
   const [artistSongs, setArtistSongs] = useState([]);
   const [songPage, setSongPage] = useState(1);
   const [songTotalPages, setSongTotalPages] = useState(1);
-  const [songLoading, setSongLoading] = useState(false);
+  const [loadedArtist, setLoadedArtist] = useState(null);
+  const songLoading = Boolean(selectedArtist) && loadedArtist !== selectedArtist;
 
-  async function loadArtists(q = keyword, p = 1) {
+  const loadArtists = useCallback(async (q, p) => {
     try {
-      setLoading(true);
-      setError("");
-
       const data = await apiRequest(
         `/artists?page=${p}&limit=12&q=${encodeURIComponent(q)}`,
       );
 
+      setError("");
       setArtists(data.artists || []);
       setTotalPages(data.pagination?.totalPages || 1);
       setPage(p);
@@ -39,13 +38,10 @@ export default function ArtistsPage({
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  async function loadArtistSongs(name, p = 1) {
+  const loadArtistSongs = useCallback(async (name, p) => {
     try {
-      setSongLoading(true);
-      setError("");
-
       const data = await apiRequest(
         `/songs?page=${p}&limit=100&q=${encodeURIComponent(name)}`,
       );
@@ -60,31 +56,84 @@ export default function ArtistsPage({
             .toLocaleLowerCase() === name.trim().toLocaleLowerCase(),
       );
 
+      setError("");
       setArtistSongs(exactSongs);
       setSongTotalPages(data.pagination?.totalPages || 1);
       setSongPage(p);
+      setLoadedArtist(name);
     } catch (err) {
       setError(err.message);
       setArtistSongs([]);
-    } finally {
-      setSongLoading(false);
+      setLoadedArtist(name);
     }
-  }
-
-  useEffect(() => {
-    loadArtists("", 1);
   }, []);
 
   useEffect(() => {
-    if (selectedArtist) {
-      loadArtistSongs(selectedArtist, 1);
-    }
+    let active = true;
+
+    apiRequest("/artists?page=1&limit=12&q=")
+      .then((data) => {
+        if (!active) return;
+        setError("");
+        setArtists(data.artists || []);
+        setTotalPages(data.pagination?.totalPages || 1);
+        setPage(1);
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedArtist) return undefined;
+
+    let active = true;
+    const artistName = selectedArtist.trim().toLocaleLowerCase();
+
+    apiRequest(`/songs?page=1&limit=100&q=${encodeURIComponent(selectedArtist)}`)
+      .then((data) => {
+        if (!active) return;
+        const songs = Array.isArray(data) ? data : data?.songs || [];
+        const exactSongs = songs.filter(
+          (song) =>
+            String(song.singer || "").trim().toLocaleLowerCase() === artistName,
+        );
+        setError("");
+        setArtistSongs(exactSongs);
+        setSongTotalPages(data.pagination?.totalPages || 1);
+        setSongPage(1);
+        setLoadedArtist(selectedArtist);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message);
+        setArtistSongs([]);
+        setLoadedArtist(selectedArtist);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [selectedArtist]);
 
   if (selectedArtist) {
     return (
       <section className="catalog-detail-page">
-        <button type="button" className="catalog-back-button" onClick={onBack}>
+        <button
+          type="button"
+          className="catalog-back-button"
+          onClick={() => {
+            setLoadedArtist(null);
+            onBack();
+          }}
+        >
           ← Quay lại danh sách nghệ sĩ
         </button>
 
@@ -121,7 +170,10 @@ export default function ArtistsPage({
             <Pagination
               page={songPage}
               totalPages={songTotalPages}
-              onChange={(nextPage) => loadArtistSongs(selectedArtist, nextPage)}
+              onChange={(nextPage) => {
+                setLoadedArtist(null);
+                loadArtistSongs(selectedArtist, nextPage);
+              }}
             />
           )}
         </section>
@@ -134,13 +186,13 @@ export default function ArtistsPage({
       <PageTitle
         eyebrow="ARTISTS"
         title="Nghệ sĩ"
-        description="Danh sách nghệ sĩ trong hệ thống."
       />
 
       <form
         className="page-search"
         onSubmit={(e) => {
           e.preventDefault();
+          setLoading(true);
           loadArtists(keyword, 1);
         }}
       >
@@ -190,7 +242,10 @@ export default function ArtistsPage({
         <Pagination
           page={page}
           totalPages={totalPages}
-          onChange={(nextPage) => loadArtists(keyword, nextPage)}
+          onChange={(nextPage) => {
+            setLoading(true);
+            loadArtists(keyword, nextPage);
+          }}
         />
       )}
     </>
