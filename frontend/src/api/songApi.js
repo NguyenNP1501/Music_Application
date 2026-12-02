@@ -1,9 +1,11 @@
+import { API_URL } from "../services/api";
+
 /**
  * API client giao tiếp với backend Module 2
  */
 
 export const getSongs = async () => {
-  const res = await fetch('http://localhost:3000/api/songs');
+  const res = await fetch(`${API_URL}/songs`);
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.message || `Lỗi tải danh sách bài hát (HTTP ${res.status})`);
@@ -12,7 +14,7 @@ export const getSongs = async () => {
 };
 
 export const getSongById = async (id) => {
-  const res = await fetch(`http://localhost:3000/api/songs/${id}`);
+  const res = await fetch(`${API_URL}/songs/${id}`);
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.message || `Lỗi tải thông tin bài hát (HTTP ${res.status})`);
@@ -21,6 +23,5 @@ export const getSongById = async (id) => {
 };
 
 export const getStreamUrl = (songId) => {
-  const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-  return `${apiUrl.replace(/\/$/, "")}/songs/${songId}/stream`;
+  return `${API_URL}/songs/${songId}/stream`;
 };

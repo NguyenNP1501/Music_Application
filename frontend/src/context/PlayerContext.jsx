@@ -5,7 +5,7 @@ import {
   useCallback,
 } from "react";
 import { useAuth } from "../services/context/useAuth";
-import { getStreamUrl } from "../api/songApi";
+import { getSongs, getStreamUrl } from "../api/songApi";
 import { PlayerContext } from "./PlayerContextValue";
 import { normalizeSong } from "./normalizeSong";
 
@@ -40,17 +40,14 @@ export function PlayerProvider({ children }) {
     let isMounted = true;
     async function initQueue() {
       try {
-        const res = await fetch("http://localhost:3000/api/songs");
-        if (res.ok) {
-          const data = await res.json();
-          const raw = Array.isArray(data) ? data : (data?.songs || []);
-          const normalized = raw.map(normalizeSong).filter(Boolean);
-          if (isMounted && normalized.length > 0) {
-            defaultQueueRef.current = normalized;
-            if (queueRef.current.length === 0) {
-              queueRef.current = normalized;
-              setQueue(normalized);
-            }
+        const data = await getSongs();
+        const raw = Array.isArray(data) ? data : (data?.songs || []);
+        const normalized = raw.map(normalizeSong).filter(Boolean);
+        if (isMounted && normalized.length > 0) {
+          defaultQueueRef.current = normalized;
+          if (queueRef.current.length === 0) {
+            queueRef.current = normalized;
+            setQueue(normalized);
           }
         }
       } catch (err) {
