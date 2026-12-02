@@ -229,19 +229,32 @@ export default function ScreeningRoomPage() {
   async function leaveRoom() {
     if (!activeRoom) return;
     const roomId = activeRoom.room_id;
+    let left = false;
     try {
-      if (socket?.connected) {
-        await emitWithAck(socket, "leave_room", { roomId });
-      } else {
-        await apiRequest(`/rooms/${roomId}/leave`, { method: "DELETE" });
+      if (socketRef.current?.connected) {
+        await emitWithAck(socketRef.current, "leave_room", { roomId });
+        left = true;
       }
+    } catch {
+      // Fall back to the authenticated API if the socket is disconnected or has not joined yet.
+    }
+
+    if (!left) {
+      try {
+        await apiRequest(`/rooms/${roomId}/leave`, { method: "DELETE" });
+        left = true;
+      } catch (err) {
+        showToast(err.message || "Không thể rời phòng.", "error");
+        return;
+      }
+    }
+
+    if (left) {
       setActiveRoom(null);
       setPlaybackState(null);
       setMessages([]);
       showToast("Đã rời phòng công chiếu.");
       await loadRooms();
-    } catch (err) {
-      showToast(err.message || "Không thể rời phòng.", "error");
     }
   }
 
@@ -291,7 +304,7 @@ export default function ScreeningRoomPage() {
   }
 
   const isMember = (room) => room.users?.some((member) => member.Useruser_id === user?.user_id);
-  const isOwner = activeRoom?.created_by === user?.user_id;
+  const isOwner = Number(activeRoom?.created_by) === Number(user?.user_id);
 
   return (
     <div className="screening-page">

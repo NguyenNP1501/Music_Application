@@ -23,7 +23,6 @@ export default function AuthPage() {
     dateOfBirth: "",
   });
 
-  const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -281,16 +280,7 @@ export default function AuthPage() {
               )}
 
               {isLogin && (
-                <div className="auth-remember-row">
-                  <label className="checkbox-label">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                    />
-                    <span>Ghi nhớ đăng nhập</span>
-                  </label>
-
+                <div className="auth-login-links">
                   <button
                     type="button"
                     className="forgot-link-btn"

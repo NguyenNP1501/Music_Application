@@ -24,7 +24,7 @@ function registerRoomSockets(io) {
 
         const room = await prisma.room.findUnique({
           where: { room_id: roomId },
-          select: { room_id: true, room_code: true },
+          select: { room_id: true, room_code: true, created_by: true },
         });
 
         if (!room) {
@@ -35,7 +35,7 @@ function registerRoomSockets(io) {
           where: {
             Useruser_id_Roomroom_id: { Useruser_id: userId, Roomroom_id: roomId },
           },
-          select: { Useruser_id: true },
+          select: { Useruser_id: true, role: true },
         });
 
         // A member previously admitted through the API may reconnect without resending the secret.
@@ -47,17 +47,17 @@ function registerRoomSockets(io) {
           return reply(callback, { ok: false, message: "Mã tham gia không đúng." });
         }
 
-        // Upsert giữ nguyên role host của người tạo; người mới sẽ có role member.
+        const role = room.created_by === userId ? "host" : "member";
         const membership = await prisma.user_Room.upsert({
           where: {
             Useruser_id_Roomroom_id: { Useruser_id: userId, Roomroom_id: roomId },
           },
-          update: {},
+          update: { role },
           create: {
             Useruser_id: userId,
             Roomroom_id: roomId,
             jointed_at: new Date(),
-            role: "member",
+            role,
           },
           select: {
             role: true,
@@ -141,46 +141,43 @@ function registerRoomSockets(io) {
         }
 
         const key = roomSocketKey(roomId);
-        if (!socket.rooms.has(key)) {
-          return reply(callback, { ok: false, message: "Bạn chưa tham gia phòng này." });
-        }
-
         const room = await prisma.room.findUnique({
           where: { room_id: roomId },
           select: { created_by: true },
         });
-        if (room?.created_by === userId) {
+        if (!room) {
+          return reply(callback, { ok: false, message: "Không tìm thấy phòng." });
+        }
+        const isOwner = room.created_by === userId;
+        if (isOwner) {
           return reply(callback, {
             ok: false,
             message: "Chủ phòng không thể rời phòng. Hãy xóa phòng để kết thúc buổi nghe.",
           });
         }
 
-        // Nếu người dùng còn một tab khác trong phòng thì họ chưa rời hoàn toàn.
+        // Rời phòng là thao tác cho toàn bộ phiên của tài khoản để tab/socket cũ
+        // không giữ membership lại và khiến người dùng bị đưa ngược vào phòng.
         const socketsInRoom = await io.in(key).fetchSockets();
-        const hasAnotherSocket = socketsInRoom.some(
-          (roomSocket) =>
-            roomSocket.id !== socket.id && Number(roomSocket.data.userId) === userId
+        const userSockets = socketsInRoom.filter(
+          (roomSocket) => Number(roomSocket.data.userId) === userId,
+        );
+        const result = await prisma.user_Room.deleteMany({
+          where: { Useruser_id: userId, Roomroom_id: roomId },
+        });
+        await Promise.all(
+          userSockets.map((roomSocket) => io.in(roomSocket.id).socketsLeave(key)),
         );
 
-        // Chỉ xóa membership khi đây là kết nối cuối cùng của user trong phòng.
-        if (!hasAnotherSocket) {
-          await prisma.user_Room.deleteMany({
-            where: { Useruser_id: userId, Roomroom_id: roomId },
-          });
-        }
-
-        await socket.leave(key);
-
-        // Chỉ báo user đã rời hẳn nếu họ không còn socket nào trong phòng.
-        if (!hasAnotherSocket) {
+        const membershipDeleted = result.count > 0;
+        if (membershipDeleted) {
           io.to(key).emit("room_member_left", { roomId, userId });
         }
 
         return reply(callback, {
           ok: true,
           message: "Đã rời phòng.",
-          membershipDeleted: !hasAnotherSocket,
+          membershipDeleted,
         });
       } catch (error) {
         console.error("Leave room failed:", error);

@@ -4,14 +4,16 @@ export const API_URL = (
 export const SOCKET_URL = API_URL.replace(/\/api\/?$/, "");
 
 export function getToken() {
-  return localStorage.getItem("music_token");
+  return sessionStorage.getItem("music_token");
 }
 
 export function setToken(token) {
-  localStorage.setItem("music_token", token);
+  sessionStorage.setItem("music_token", token);
 }
 
 export function clearToken() {
+  sessionStorage.removeItem("music_token");
+  // Clear the legacy shared token so it cannot override the signed-in tab.
   localStorage.removeItem("music_token");
 }
 

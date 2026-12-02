@@ -20,8 +20,17 @@ export default function RoomMusicPlayer({
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
   const [audioError, setAudioError] = useState("");
+  const [localPlaybackState, setLocalPlaybackState] = useState(null);
   const hasSong = Boolean(song?.song_id);
-  const isPlaying = Boolean(playbackState?.isPlaying);
+  const hasCurrentLocalOverride =
+    !isOwner &&
+    localPlaybackState?.baseVersion === playbackState?.version &&
+    localPlaybackState?.songId === song?.song_id;
+  const effectivePlaybackState = hasCurrentLocalOverride
+    ? localPlaybackState.state
+    : playbackState;
+  const isPlaying = Boolean(effectivePlaybackState?.isPlaying);
+  const canControl = hasSong && (!isOwner || connected);
   const progressPercent = duration > 0
     ? Math.min(100, Math.max(0, (position / duration) * 100))
     : 0;
@@ -61,15 +70,15 @@ export default function RoomMusicPlayer({
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !playbackState) return;
-    const basePosition = Math.max(0, Number(playbackState.positionSeconds) || 0);
-    const clockOffset = Number.isFinite(Number(playbackState.serverTime))
-      ? Number(playbackState.serverTime) - Date.now()
+    if (!audio || !effectivePlaybackState) return;
+    const basePosition = Math.max(0, Number(effectivePlaybackState.positionSeconds) || 0);
+    const clockOffset = Number.isFinite(Number(effectivePlaybackState.serverTime))
+      ? Number(effectivePlaybackState.serverTime) - Date.now()
       : 0;
-    const startedAt = playbackState.playbackStartedAt
-      ? new Date(playbackState.playbackStartedAt).getTime()
+    const startedAt = effectivePlaybackState.playbackStartedAt
+      ? new Date(effectivePlaybackState.playbackStartedAt).getTime()
       : null;
-    const getTargetPosition = () => playbackState.isPlaying && Number.isFinite(startedAt)
+    const getTargetPosition = () => effectivePlaybackState.isPlaying && Number.isFinite(startedAt)
       ? basePosition + Math.max(0, (Date.now() + clockOffset - startedAt) / 1000)
       : basePosition;
     const syncPosition = () => {
@@ -83,7 +92,7 @@ export default function RoomMusicPlayer({
     };
     syncPosition();
 
-    if (playbackState.isPlaying) {
+    if (effectivePlaybackState.isPlaying) {
       audio.play().then(() => setAudioError("")).catch(() => {
         setAudioError("Trình duyệt chặn tự phát. Bấm nút phát để bật âm thanh.");
       });
@@ -91,11 +100,11 @@ export default function RoomMusicPlayer({
       audio.pause();
     }
 
-    const timer = playbackState.isPlaying ? window.setInterval(syncPosition, 1000) : null;
+    const timer = effectivePlaybackState.isPlaying ? window.setInterval(syncPosition, 1000) : null;
     return () => {
       if (timer) window.clearInterval(timer);
     };
-  }, [playbackState]);
+  }, [effectivePlaybackState]);
 
   async function sendCommand(action, extra = {}) {
     try {
@@ -108,7 +117,34 @@ export default function RoomMusicPlayer({
 
   function togglePlayback() {
     const audio = audioRef.current;
-    if (!connected || !hasSong) return;
+    if (!canControl) return;
+    if (!isOwner) {
+      const currentPosition = Number.isFinite(audio?.currentTime)
+        ? audio.currentTime
+        : position;
+      const now = Date.now();
+      const nextIsPlaying = !isPlaying;
+      setLocalPlaybackState({
+        baseVersion: playbackState?.version,
+        songId: song?.song_id,
+        state: {
+          isPlaying: nextIsPlaying,
+          positionSeconds: currentPosition,
+          playbackStartedAt: nextIsPlaying ? new Date(now).toISOString() : null,
+          serverTime: now,
+        },
+      });
+      if (nextIsPlaying) {
+        audio?.play().then(() => setAudioError("")).catch(() => {
+          setAudioError("Không thể phát nhạc. Hãy kiểm tra file âm thanh hoặc bấm lại.");
+        });
+      } else {
+        audio?.pause();
+      }
+      return;
+    }
+
+    if (!connected) return;
     if (isPlaying) {
       if (audio?.paused) {
         audio.play().then(() => setAudioError("")).catch(() => {
@@ -131,15 +167,25 @@ export default function RoomMusicPlayer({
     const next = Math.max(0, Math.min(Number(value) || 0, duration || Number(value) || 0));
     if (audioRef.current && Number.isFinite(next)) audioRef.current.currentTime = next;
     setPosition(next);
+    if (!isOwner) {
+      const now = Date.now();
+      setLocalPlaybackState({
+        baseVersion: playbackState?.version,
+        songId: song?.song_id,
+        state: {
+          isPlaying,
+          positionSeconds: next,
+          playbackStartedAt: isPlaying ? new Date(now).toISOString() : null,
+          serverTime: now,
+        },
+      });
+      return;
+    }
     sendCommand("seek", { positionSeconds: next });
   }
 
   return (
     <section className="room-player-card">
-      <div className="room-player-heading">
-        <span>{isOwner ? "BẠN LÀ CHỦ PHÒNG" : "BẠN LÀ THÀNH VIÊN"}</span>
-        <span>{isPlaying ? "ĐANG PHÁT CHUNG" : "ĐANG TẠM DỪNG"}</span>
-      </div>
 
       <div className="room-song-info">
         <div className="room-cover">
@@ -149,7 +195,8 @@ export default function RoomMusicPlayer({
           {hasSong ? <>
             <span className="room-playing-label">PHÒNG CÔNG CHIẾU</span>
             <h2>{song.title}</h2>
-            <p className="room-artist">{song.singer || song.composer || ""}</p>
+            <p className="room-artist">Thực hiện: {song.singer}</p>
+            <p className="room-artist">Sáng tác: {song.composer}</p>
             {song.album?.title && <p className="room-album">Từ album {song.album.title}</p>}
           </> : <div className="room-no-song"><h2>Chưa có bài hát</h2></div>}
 
@@ -167,7 +214,6 @@ export default function RoomMusicPlayer({
               </select>
             </div>
           )}
-          {!isOwner && <p className="room-member-note">Phát, tạm dừng và tua được đồng bộ cho cả phòng.</p>}
         </div>
       </div>
 
@@ -179,7 +225,7 @@ export default function RoomMusicPlayer({
           step="0.1"
           value={Math.min(position, duration || position)}
           style={{ "--progress": `${progressPercent}%` }}
-          disabled={!connected || !hasSong || !duration}
+          disabled={!canControl || !duration}
           aria-label="Tiến trình bài hát"
           onChange={(event) => setPosition(Number(event.target.value))}
           onPointerUp={(event) => commitSeek(event.currentTarget.value)}
@@ -189,11 +235,10 @@ export default function RoomMusicPlayer({
       </div>
 
       <div className="room-main-controls">
-        <button type="button" className="room-play-button" disabled={!connected || !hasSong} onClick={togglePlayback} aria-label={isPlaying ? "Tạm dừng nhạc" : "Phát nhạc"}>
+        <button type="button" className="room-play-button" disabled={!canControl} onClick={togglePlayback} aria-label={isPlaying ? "Tạm dừng nhạc" : "Phát nhạc"}>
           {isPlaying ? "Ⅱ" : "▶"}
         </button>
       </div>
-      <p className="room-player-note" role="status">{audioError || (connected ? "Trạng thái phát được đồng bộ với phòng." : "Đang chờ kết nối thời gian thực...")}</p>
     </section>
   );
 }

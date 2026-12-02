@@ -1,4 +1,5 @@
 const prisma = require("../config/prisma");
+const cloudinary = require("../config/cloudinary");
 const {
   isObject,
   normalizeText,
@@ -83,4 +84,55 @@ const updateProfile = async (req, res, next) => {
   }
 };
 
-module.exports = { updateProfile };
+const uploadAvatarToCloudinary = (buffer, userId) => new Promise((resolve, reject) => {
+  const upload = cloudinary.uploader.upload_stream(
+    {
+      folder: "music_application/avatars",
+      public_id: `user_${userId}`,
+      overwrite: true,
+      resource_type: "image",
+      transformation: [{ width: 512, height: 512, crop: "fill", gravity: "auto" }],
+    },
+    (error, result) => {
+      if (error) return reject(error);
+      resolve(result);
+    },
+  );
+  upload.end(buffer);
+});
+
+const uploadAvatar = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "Vui lòng chọn ảnh đại diện." });
+    }
+
+    const uploaded = await uploadAvatarToCloudinary(
+      req.file.buffer,
+      req.user.user_id,
+    );
+    if (!uploaded?.secure_url) {
+      return res.status(502).json({ message: "Không thể tải ảnh đại diện lên." });
+    }
+
+    const user = await prisma.user.update({
+      where: { user_id: req.user.user_id },
+      data: { avatar_url: uploaded.secure_url },
+      select: {
+        user_id: true,
+        full_name: true,
+        email: true,
+        dateOfBirth: true,
+        avatar_url: true,
+        nickname: true,
+        created_at: true,
+      },
+    });
+
+    return res.json({ user });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { updateProfile, uploadAvatar };

@@ -4,30 +4,10 @@ import { AuthContext } from "./AuthContextValue";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function restoreSession() {
-      if (!localStorage.getItem("music_token")) {
-        setLoading(false);
-        return;
-      }
-
-      try {
-        const data = await apiRequest("/auth/me");
-        setUser(data.user);
-        localStorage.setItem("music-current-user", JSON.stringify(data.user));
-      } catch {
-        // Chỉ xóa token khi API trả về 401.
-        // Lỗi 500 hoặc mất kết nối không được tự động đăng xuất.
-        if (!localStorage.getItem("music_token")) {
-          setUser(null);
-        }
-      } finally {
-        setLoading(false);
-      }
-    }
-    restoreSession();
+    // Start each visit at the login screen; don't restore a previous local session.
+    clearToken();
   }, []);
 
   async function login(email, password) {
@@ -37,7 +17,6 @@ export function AuthProvider({ children }) {
     });
     setToken(data.token);
     setUser(data.user);
-    localStorage.setItem("music-current-user", JSON.stringify(data.user));
     return data.user;
   }
 
@@ -48,7 +27,6 @@ export function AuthProvider({ children }) {
     });
     setToken(data.token);
     setUser(data.user);
-    localStorage.setItem("music-current-user", JSON.stringify(data.user));
     return data.user;
   }
 
@@ -58,19 +36,28 @@ export function AuthProvider({ children }) {
       body: data,
     });
     setUser(result.user);
-    localStorage.setItem("music-current-user", JSON.stringify(result.user));
+    return result.user;
+  }
+
+  async function uploadAvatar(file) {
+    const formData = new FormData();
+    formData.append("avatar", file);
+    const result = await apiRequest("/users/me/avatar", {
+      method: "POST",
+      body: formData,
+    });
+    setUser(result.user);
     return result.user;
   }
 
   function logout() {
     clearToken();
     setUser(null);
-    localStorage.removeItem("music-current-user");
   }
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, updateUser }}
+      value={{ user, login, register, logout, updateUser, uploadAvatar }}
     >
       {children}
     </AuthContext.Provider>
