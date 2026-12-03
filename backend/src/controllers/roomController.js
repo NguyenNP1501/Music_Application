@@ -159,7 +159,7 @@ const createRoom = async (req, res, next) => {
           create: {
             Useruser_id: req.user.user_id,
             jointed_at: new Date(),
-            role: "owner",
+            role: "host",
           },
         },
       },
@@ -180,7 +180,7 @@ const joinRoom = async (req, res, next) => {
 
     const room = await prisma.room.findUnique({
       where: { room_id: roomId },
-      select: { room_id: true, room_code: true },
+      select: { room_id: true, room_code: true, created_by: true },
     });
     if (!room)
       return res.status(404).json({ message: "Không tìm thấy phòng." });
@@ -192,6 +192,7 @@ const joinRoom = async (req, res, next) => {
       return res.status(403).json({ message: "Mã vào phòng không đúng." });
     }
 
+    const role = room.created_by === req.user.user_id ? "host" : "member";
     const member = await prisma.user_Room.upsert({
       where: {
         Useruser_id_Roomroom_id: {
@@ -203,9 +204,9 @@ const joinRoom = async (req, res, next) => {
         Useruser_id: req.user.user_id,
         Roomroom_id: roomId,
         jointed_at: new Date(),
-        role: "member",
+        role,
       },
-      update: {},
+      update: { role },
     });
 
     return res.json({ member });
@@ -224,21 +225,36 @@ const leaveRoom = async (req, res, next) => {
     if (!room)
       return res.status(404).json({ message: "Không tìm thấy phòng." });
 
-    if (room.created_by === req.user.user_id) {
+    const isOwner = room.created_by === req.user.user_id;
+
+    if (isOwner) {
       return res.status(409).json({
         message:
           "Chủ phòng không thể rời phòng. Hãy xóa phòng hoặc chuyển quyền quản lý.",
       });
     }
 
-    await prisma.user_Room.delete({
-      where: {
-        Useruser_id_Roomroom_id: {
-          Useruser_id: req.user.user_id,
-          Roomroom_id: roomId,
-        },
-      },
+    const result = await prisma.user_Room.deleteMany({
+      where: { Useruser_id: req.user.user_id, Roomroom_id: roomId },
     });
+
+    const io = getSocketServer();
+    if (io) {
+      const roomKey = roomSocketKey(roomId);
+      const socketsInRoom = await io.in(roomKey).fetchSockets();
+      const userSockets = socketsInRoom.filter(
+        (roomSocket) => Number(roomSocket.data.userId) === req.user.user_id,
+      );
+      await Promise.all(
+        userSockets.map((roomSocket) => io.in(roomSocket.id).socketsLeave(roomKey)),
+      );
+      if (result.count > 0) {
+        io.to(roomKey).emit("room_member_left", {
+          roomId,
+          userId: req.user.user_id,
+        });
+      }
+    }
 
     return res.json({ message: "Đã rời phòng." });
   } catch (error) {

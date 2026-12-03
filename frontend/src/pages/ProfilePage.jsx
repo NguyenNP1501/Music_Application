@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../services/context/useAuth";
 import { apiRequest } from "../services/api";
 import PageTitles from "../components/common/PageTitles";
@@ -16,7 +16,8 @@ function getProfileForm(user) {
 }
 
 export default function ProfilePage({ theme, onThemeChange }) {
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser, uploadAvatar, logout } = useAuth();
+  const avatarInputRef = useRef(null);
   const [form, setForm] = useState(() => getProfileForm(user));
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
@@ -30,6 +31,13 @@ export default function ProfilePage({ theme, onThemeChange }) {
     followers: 0,
   });
   const [loading, setLoading] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState("");
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
+  useEffect(() => {
+    if (!avatarPreview) return undefined;
+    return () => URL.revokeObjectURL(avatarPreview);
+  }, [avatarPreview]);
 
   useEffect(() => {
     if (!user) return;
@@ -51,6 +59,34 @@ export default function ProfilePage({ theme, onThemeChange }) {
 
   function change(e) {
     setForm((old) => ({ ...old, [e.target.name]: e.target.value }));
+  }
+
+  async function chooseAvatar(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showToast("Hãy chọn một tệp ảnh.", "error");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("Ảnh đại diện không được lớn hơn 5 MB.", "error");
+      return;
+    }
+
+    setAvatarPreview(URL.createObjectURL(file));
+    setAvatarUploading(true);
+    try {
+      const updatedUser = await uploadAvatar(file);
+      setForm((current) => ({ ...current, avatar_url: updatedUser.avatar_url }));
+      setAvatarPreview("");
+      showToast("Đã cập nhật ảnh đại diện.");
+    } catch (err) {
+      setAvatarPreview("");
+      showToast(err.message || "Không thể cập nhật ảnh đại diện.", "error");
+    } finally {
+      setAvatarUploading(false);
+    }
   }
 
   async function save(e) {
@@ -118,12 +154,32 @@ export default function ProfilePage({ theme, onThemeChange }) {
       />
 
       <section className="profile-summary">
-        <div className="profile-avatar">
-          {user?.avatar_url ? (
-            <img src={user.avatar_url} alt="Ảnh đại diện" />
+        <div className="profile-avatar-control">
+          <button
+            className="profile-avatar profile-avatar-button"
+            type="button"
+            onClick={() => avatarInputRef.current?.click()}
+            disabled={avatarUploading}
+            aria-label="Chọn ảnh đại diện từ thiết bị"
+            title="Chọn ảnh đại diện"
+          >
+          {avatarPreview || user?.avatar_url ? (
+            <img src={avatarPreview || user.avatar_url} alt="Ảnh đại diện" />
           ) : (
             (user?.full_name || "U").charAt(0).toUpperCase()
           )}
+          </button>
+          <input
+            ref={avatarInputRef}
+            className="profile-avatar-input"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={chooseAvatar}
+            aria-label="Tệp ảnh đại diện"
+          />
+          <span className="profile-avatar-hint">
+            {avatarUploading ? "Đang tải ảnh..." : "Nhấn vào ảnh để đổi"}
+          </span>
         </div>
         <div className="profile-summary-info">
           <h2>{user?.full_name}</h2>

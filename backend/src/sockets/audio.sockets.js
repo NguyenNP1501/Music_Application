@@ -52,16 +52,13 @@ function registerAudioSockets(io) {
           return reply(callback, { ok: false, message: "Không tìm thấy phòng." });
         }
 
-        const isHost =
-          room.created_by === userId ||
-          membership.role === "host" ||
-          membership.role === "owner";
+        const isHost = room.created_by === userId;
 
-        // Chỉ chủ phòng được đổi bài; mọi thành viên có thể đồng bộ điều khiển.
-        if (action === "change_video" && !isHost) {
+        // Chỉ chủ phòng được thay đổi playback state được đồng bộ cho cả phòng.
+        if (!isHost) {
           return reply(callback, {
             ok: false,
-            message: "Chỉ host mới được đổi bài đang phát.",
+            message: "Chỉ chủ phòng mới được điều khiển phát nhạc chung.",
           });
         }
 

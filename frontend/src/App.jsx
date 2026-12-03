@@ -28,7 +28,7 @@ import "./components/common/SongCard.css";
 import "./components/common/EmptyState.css";
 
 export default function App() {
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
 
   const [page, setPage] = useState("home");
   const [selectedAlbum, setSelectedAlbum] = useState(null);
@@ -50,10 +50,6 @@ export default function App() {
   );
 
   if (hasResetToken) return <AuthPage />;
-
-  if (loading) {
-    return <div className="loading-screen">Đang tải...</div>;
-  }
 
   if (!user) return <AuthPage />;
 

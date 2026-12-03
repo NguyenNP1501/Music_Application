@@ -135,7 +135,7 @@ model User_Room {
   Useruser_id Int
   Roomroom_id Int
   jointed_at  DateTime @db.Timestamp(0)
-  role        String?  @db.VarChar(255)
+  role        String   @default("member") @db.VarChar(255)
 
   user User @relation(fields: [Useruser_id], references: [user_id])
   room Room @relation(fields: [Roomroom_id], references: [room_id])
